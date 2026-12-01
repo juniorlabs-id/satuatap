@@ -1017,3 +1017,10 @@ details.adv summary { cursor: pointer; font-weight: 600; color: var(--primary); 
 
 /* Riwayat update reksa dana: baris bisa diketuk untuk diubah/dihapus */
 .kv.rw-row { cursor: pointer; } .kv .rw-ed { display: inline-flex; vertical-align: -2px; margin-left: 8px; color: var(--muted); } .kv .rw-ed .ic { width: 13px; height: 13px; }
+
+/* Reksa Dana: urutan portofolio dengan seret */
+.rd-grip { border: 0; background: none; color: var(--muted); padding: 6px 2px; margin: -6px 0 -6px -4px; cursor: grab; touch-action: none; display: flex; align-items: center; align-self: stretch; flex: 0 0 auto; }
+.rd-grip .ic { width: 16px; height: 16px; }
+.rd-porto.dragging { background: var(--surface, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.18); opacity: .96; }
+.rd-ph { border-top: 1px dashed var(--line); background: var(--primary-c); border-radius: 10px; opacity: .5; }
+.rd-urut-note { display: block; margin: -4px 0 8px; } .rd-urut-note .ic { width: 13px; height: 13px; vertical-align: -2px; }

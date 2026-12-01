@@ -20,10 +20,14 @@
   const pemilik = x => { const kp = x.kepemilikan || {}, ks = Object.keys(kp).filter(k => Number(kp[k]) > 0); return ks.length === 1 ? ks[0] : ''; };
   const milikSaya = x => { const p = pemilik(x); return !p || p === me(); };
   const ownChip = x => { const p = pemilik(x); return p ? UI.avatar(p, true) : ''; };
-  /** Kelompokkan per aplikasi: [{nama, items, nilai, modal}] urut nilai terbesar. */
+  /** Urutan portofolio buatan pengguna (seret di halaman Reksa Dana): daftar id, dipakai juga di layar Perbarui. */
+  const bacaUrut = () => { try { const a = JSON.parse(Store.setting('rdUrut', '') || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const urutkan = items => { const u = bacaUrut(), pos = i => { const k = u.indexOf(i.x.id); return k < 0 ? 1e9 : k; };
+    return items.map((i, k) => [i, k]).sort((a, b) => pos(a[0]) - pos(b[0]) || a[1] - b[1]).map(z => z[0]); };   // yang belum pernah diurutkan tetap di bawah, urutan semula
+  /** Kelompokkan per aplikasi: [{nama, items, nilai, modal}] urut nilai terbesar; isi tiap aplikasi mengikuti urutan pengguna. */
   const grupApp = list => {
     const g = {}; list.forEach(i => { const k = String(i.x.nama).trim().toLowerCase(); (g[k] = g[k] || { nama: i.x.nama, x: i.x, items: [], nilai: 0, modal: 0 }).items.push(i); g[k].nilai += i.nilai; g[k].modal += i.modal; });
-    return Object.values(g).sort((a, b) => b.nilai - a.nilai);
+    return Object.values(g).sort((a, b) => b.nilai - a.nilai).map(x => (x.items = urutkan(x.items), x));
   };
 
   // ---------- Data ----------
@@ -106,7 +110,7 @@
         <div class="rd-big">${UI.m(nilai)}</div>
         <div class="rd-pill ${hasil >= 0 ? 'naik' : 'turun'}">${I(hasil >= 0 ? 'arrow-up-right' : 'arrow-down-left')} ${hasil >= 0 ? '+' : '−'}${UI.ms(Math.abs(hasil))} (${hasil >= 0 ? '+' : '−'}${U.pct(Math.abs(pct), 1)}) <span>sejak awal</span></div>
         <div class="rd-split"><div><small>Total disetor</small><b>${UI.ms(modal)}</b></div><div><small>Hasil bulan ini</small><b class="${ini.hasil >= 0 ? 'naik' : 'turun'}">${ini.hasil >= 0 ? '+' : '−'}${UI.ms(Math.abs(ini.hasil))}</b></div></div>
-        <div class="rd-hero-btns"><button class="btn gold" data-act="rd-beli">${I('plus')} Beli</button><button class="btn on-dark" data-act="rd-update" ${PEMILIK && PEMILIK !== me() && PEMILIK !== 'bersama' ? 'data-semua="1"' : ''}>${I('refresh-cw')} Perbarui${terlama > 30 ? ' · ' + terlama + ' hr' : ''}</button></div>
+        <div class="rd-hero-btns"><button class="btn gold" data-act="rd-beli">${I('plus')} Beli</button><button class="btn on-dark" data-act="rd-update" ${PEMILIK ? 'data-f="' + U.esc(PEMILIK) + '"' : ''}>${I('refresh-cw')} Perbarui${terlama > 30 ? ' · ' + terlama + ' hr' : ''}</button></div>
       </div>
       ${terlama > 30 ? `<div class="alert warn" data-act="rd-update">${I('bell-ring')}<div><b>Waktunya update bulanan</b><small>${basiSaya} portofolio milik Anda belum diperbarui. Buka aplikasinya, salin total nilainya ke sini — 1 menit selesai.</small></div>${I('chevron-right')}</div>` : ''}
       <div class="card rd-trend">
@@ -122,6 +126,7 @@
         <small class="muted">${adaBln ? `${naikBln} dari ${adaBln} bulan untung. ` : ''}Setoran tidak dihitung sebagai hasil.</small>
       </div>
       ${UI.sec('Per aplikasi')}
+      ${grupApp(list).some(g => g.items.length > 1) ? `<small class="muted rd-urut-note">${I('grip-vertical')} Seret untuk mengurutkan portofolio — urutan ini juga dipakai di layar Perbarui.</small>` : ''}
       <div class="rd-apps">${grupApp(list).map(g => {
         const col = warna(g.nama), u = g.nilai - g.modal, pc = g.modal ? u / g.modal : 0;
         return `<div class="card rd-app">
@@ -129,7 +134,7 @@
             <div class="rd-app-sum"><b>${UI.ms(g.nilai)}</b><small class="${u >= 0 ? 'ok' : 'bad'}">${u >= 0 ? '+' : '−'}${U.pct(Math.abs(pc), 1)}</small></div></div>
           <div class="bar"><i style="width:${(nilai ? g.nilai / nilai * 100 : 0).toFixed(1)}%;background:${col}"></i></div>
           <div class="rd-portos">${g.items.map(i => { const x = i.x, t = tujuan(x), umur = x.tglNilai ? U.diffDays(x.tglNilai, U.today()) : 999;
-            return `<div class="rd-porto" data-act="rd-open" data-id="${x.id}"><div class="grow"><b>${ownChip(x)}${U.esc(porto(x) || (t ? t.nama : 'Portofolio utama'))}</b>
+            return `<div class="rd-porto" data-act="rd-open" data-id="${x.id}">${g.items.length > 1 ? `<button class="rd-grip" data-act="noop" aria-label="Seret untuk mengurutkan">${I('grip-vertical')}</button>` : ''}<div class="grow"><b>${ownChip(x)}${U.esc(porto(x) || (t ? t.nama : 'Portofolio utama'))}</b>
               <small>${t ? `<span class="rd-tag">${I('target')} ${U.esc(t.nama)}</span>` : '<span class="muted">tanpa tujuan</span>'} <span class="${umur > 30 ? 'bad' : 'muted'}">· ${umur === 0 ? 'hari ini' : umur > 900 ? 'belum diperbarui' : umur + ' hr lalu'}</span></small></div>
               ${spark(titik(x), col)}<div class="rd-porto-v"><b>${UI.ms(i.nilai)}</b><small class="${i.untung >= 0 ? 'ok' : 'bad'}">${i.untung >= 0 ? '+' : '−'}${U.pct(Math.abs(i.pct), 1)}</small></div></div>`; }).join('')}</div>
           <button class="link small" data-act="rd-add" data-app="${U.esc(g.nama)}">${I('plus')} Portofolio ${U.esc(g.nama)}</button>
@@ -140,6 +145,36 @@
   };
   UI.act('rd-per', el => { PERIODE = el.dataset.p; UI.render(); });
   UI.act('rd-own', el => { PEMILIK = el.dataset.v; UI.render(); });
+  UI.act('noop', () => {});
+  // Seret portofolio (lewat gagang) untuk mengatur urutan dalam satu aplikasi
+  document.addEventListener('pointerdown', e => {
+    const h = e.target.closest && e.target.closest('.rd-grip'); if (!h) return;
+    const card = h.closest('.rd-porto'), list = card && card.parentElement; if (!list) return;
+    e.preventDefault(); e.stopPropagation();
+    const rect = card.getBoundingClientRect(), y0 = e.clientY;
+    const ph = document.createElement('div'); ph.className = 'rd-ph'; ph.style.height = rect.height + 'px';
+    card.after(ph); card.classList.add('dragging');
+    Object.assign(card.style, { position: 'fixed', left: rect.left + 'px', top: rect.top + 'px', width: rect.width + 'px', zIndex: 60 });
+    try { h.setPointerCapture(e.pointerId); } catch (x) {}
+    if (navigator.vibrate) try { navigator.vibrate(12); } catch (x) {}
+    const move = ev => {
+      card.style.top = (rect.top + ev.clientY - y0) + 'px';
+      let taruh = false;
+      for (const sb of list.querySelectorAll('.rd-porto:not(.dragging)')) { const r = sb.getBoundingClientRect(); if (ev.clientY < r.top + r.height / 2) { list.insertBefore(ph, sb); taruh = true; break; } }
+      if (!taruh) list.appendChild(ph);
+      if (ev.clientY < 90) window.scrollBy(0, -10); else if (ev.clientY > innerHeight - 140) window.scrollBy(0, 10);
+    };
+    const up = () => {
+      h.removeEventListener('pointermove', move); h.removeEventListener('pointerup', up); h.removeEventListener('pointercancel', up);
+      card.classList.remove('dragging'); card.removeAttribute('style'); list.insertBefore(card, ph); ph.remove();
+      const baru = [].map.call(list.querySelectorAll('.rd-porto[data-id]'), c => c.dataset.id);
+      // gabungkan ke urutan keseluruhan: id di aplikasi ini menempati posisi lamanya, aplikasi lain tidak bergeser
+      const cur = urutkan(apps()).map(i => i.x.id), slot = cur.map((id, k) => baru.indexOf(id) > -1 ? k : -1).filter(k => k > -1), hasil = cur.slice();
+      slot.forEach((k, n) => { hasil[k] = baru[n]; });
+      if (hasil.join() !== cur.join()) { Store.setSetting('rdUrut', JSON.stringify(hasil)); UI.toast('Urutan portofolio disimpan.'); }
+    };
+    h.addEventListener('pointermove', move); h.addEventListener('pointerup', up); h.addEventListener('pointercancel', up);
+  });
 
   // ---------- Simpan titik riwayat ----------
   const rowBaru = (x, nilai, modal, tgl) => {
@@ -203,11 +238,18 @@
   // ---------- Perbarui semua (layar bulanan) ----------
   UI.act('rd-update', (el) => {
     const semua = apps(); if (!semua.length) return UI.rdForm();
-    const adaPasangan = semua.some(i => !milikSaya(i.x)), mode = el && el.dataset && el.dataset.semua ? 'semua' : (adaPasangan && semua.some(i => milikSaya(i.x)) ? 'saya' : 'semua');
-    const list = mode === 'saya' ? semua.filter(i => milikSaya(i.x)) : semua;
+    const kunci = i => pemilik(i.x) || 'bersama';
+    // Tab: Bersama, lalu tiap anggota (hanya yang punya portofolio)
+    const tabs = [];
+    if (semua.some(i => kunci(i) === 'bersama')) tabs.push(['bersama', 'Bersama']);
+    Store.members().forEach(m => { if (semua.some(i => kunci(i) === m.email)) tabs.push([m.email, Store.memberName(m.email)]); });
+    semua.forEach(i => { const k = kunci(i); if (!tabs.some(t => t[0] === k)) tabs.push([k, Store.memberName(k)]); });
+    const awal = el && el.dataset && el.dataset.f, mode = tabs.some(t => t[0] === awal) ? awal : (tabs.some(t => t[0] === me()) ? me() : tabs[0][0]);
+    const adaPasangan = tabs.length > 1;
+    const list = semua.filter(i => kunci(i) === mode);
     const s = UI.sheet({ title: 'Perbarui reksa dana', body: `
-      ${adaPasangan ? `<div class="chips sm"><button type="button" class="chip ${mode === 'saya' ? 'on' : ''}" data-mode="saya">Milik saya & bersama</button><button type="button" class="chip ${mode === 'semua' ? 'on' : ''}" data-mode="semua">Semua (${semua.length})</button></div>` : ''}
-      <p class="muted small">Buka tiap aplikasi, salin <b>total nilai portofolio</b> hari ini. Pembelian/setoran baru dicatat lewat tombol <b>Beli</b>.${mode === 'saya' ? ' Portofolio milik pasangan diperbarui dari HP-nya sendiri.' : ''}</p>
+      ${adaPasangan ? `<div class="chips sm">${tabs.map(t => `<button type="button" class="chip ${mode === t[0] ? 'on' : ''}" data-mode="${U.esc(t[0])}">${U.esc(t[1])}</button>`).join('')}</div>` : ''}
+      <p class="muted small">Buka tiap aplikasi, salin <b>total nilai portofolio</b> hari ini. Pembelian/setoran baru dicatat lewat tombol <b>Beli</b>.${adaPasangan && mode === me() ? ' Portofolio milik pasangan diperbarui dari HP-nya sendiri.' : ''}</p>
       ${grupApp(list).map(g => `<div class="rd-upd-app">${av(g.x, 'sm')}<b>${U.esc(g.nama)}</b></div>` + g.items.map(i => `<div class="rd-upd" data-id="${i.x.id}">
         <div class="rd-upd-h"><b>${ownChip(i.x)}${U.esc(porto(i.x) || (tujuan(i.x) ? tujuan(i.x).nama : 'Portofolio utama'))}</b><small class="muted">lalu ${UI.ms(i.nilai)}${i.x.tglNilai ? ' · ' + U.tgl(i.x.tglNilai, 'dm') : ''}</small></div>
         ${UI.field('Nilai sekarang', UI.rpInput('v_' + i.x.id, 0, U.fmtNum(Math.round(i.nilai))))}
@@ -216,7 +258,7 @@
       <small class="muted">Kotak nilai yang dikosongkan = tidak berubah.</small>`,
       foot: `<button class="btn" data-ok>Simpan semua</button>` });
     UI.bindRp(s.el);
-    s.el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { s.close(); setTimeout(() => UI.acts['rd-update'](b.dataset.mode === 'semua' ? { dataset: { semua: 1 } } : null), 220); });
+    s.el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { s.close(); setTimeout(() => UI.acts['rd-update']({ dataset: { f: b.dataset.mode } }), 220); });
     const hint = () => { const f = UI.formData(s.el); list.forEach(i => {
       const v = Number(f['v_' + i.x.id]) || 0, el = s.el.querySelector(`[data-hint="${i.x.id}"]`);
       if (!v) { el.innerHTML = ''; return; }
