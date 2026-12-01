@@ -1014,3 +1014,6 @@ details.adv summary { cursor: pointer; font-weight: 600; color: var(--primary); 
 .imp-jaga { display: flex; gap: 10px; align-items: flex-start; margin: 14px 2px; } .imp-jaga span { display: flex; flex-direction: column; gap: 2px; }
 .imp-steps { margin-bottom: 14px; }
 .note.warn .btn.xs { margin-left: auto; flex: none; }
+
+/* Riwayat update reksa dana: baris bisa diketuk untuk diubah/dihapus */
+.kv.rw-row { cursor: pointer; } .kv .rw-ed { display: inline-flex; vertical-align: -2px; margin-left: 8px; color: var(--muted); } .kv .rw-ed .ic { width: 13px; height: 13px; }

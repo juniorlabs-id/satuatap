@@ -1,7 +1,7 @@
 /* ============================================================
  * Reksa Dana — dicatat PER APLIKASI (Bibit, Bareksa, Ajaib, …).
- * Cukup 1 angka per aplikasi: total nilai portofolio. Setoran (autodebet)
- * dicatat di layar yang sama, sehingga grafik bisa memisahkan
+ * Cukup 1 angka per aplikasi: total nilai portofolio. Setoran dicatat lewat
+ * tombol Beli (bukan di layar Perbarui), sehingga grafik bisa memisahkan
  * "uang yang disetor" dan "hasil investasi".
  * riwayatNilai: [[tanggal, nilai, totalSetoran], …]
  * ============================================================ */
@@ -207,36 +207,32 @@
     const list = mode === 'saya' ? semua.filter(i => milikSaya(i.x)) : semua;
     const s = UI.sheet({ title: 'Perbarui reksa dana', body: `
       ${adaPasangan ? `<div class="chips sm"><button type="button" class="chip ${mode === 'saya' ? 'on' : ''}" data-mode="saya">Milik saya & bersama</button><button type="button" class="chip ${mode === 'semua' ? 'on' : ''}" data-mode="semua">Semua (${semua.length})</button></div>` : ''}
-      <p class="muted small">Buka tiap aplikasi, salin <b>total nilai portofolio</b>. Bila ada setoran/autodebet sejak update terakhir, isi juga — agar setoran tidak terhitung sebagai keuntungan.${mode === 'saya' ? ' Portofolio milik pasangan diperbarui dari HP-nya sendiri.' : ''}</p>
+      <p class="muted small">Buka tiap aplikasi, salin <b>total nilai portofolio</b> hari ini. Pembelian/setoran baru dicatat lewat tombol <b>Beli</b>.${mode === 'saya' ? ' Portofolio milik pasangan diperbarui dari HP-nya sendiri.' : ''}</p>
       ${grupApp(list).map(g => `<div class="rd-upd-app">${av(g.x, 'sm')}<b>${U.esc(g.nama)}</b></div>` + g.items.map(i => `<div class="rd-upd" data-id="${i.x.id}">
         <div class="rd-upd-h"><b>${ownChip(i.x)}${U.esc(porto(i.x) || (tujuan(i.x) ? tujuan(i.x).nama : 'Portofolio utama'))}</b><small class="muted">lalu ${UI.ms(i.nilai)}${i.x.tglNilai ? ' · ' + U.tgl(i.x.tglNilai, 'dm') : ''}</small></div>
-        <div class="grid2">${UI.field('Nilai sekarang', UI.rpInput('v_' + i.x.id, 0, U.fmtNum(Math.round(i.nilai))))}${UI.field('Setoran baru', UI.rpInput('s_' + i.x.id, 0))}</div>
+        ${UI.field('Nilai sekarang', UI.rpInput('v_' + i.x.id, 0, U.fmtNum(Math.round(i.nilai))))}
         <small class="rd-upd-hint muted" data-hint="${i.x.id}"></small></div>`).join('')).join('')}
-      <div class="grid2">${UI.field('Tanggal', `<input type="date" name="tanggal" value="${U.today()}">`)}${UI.field('Setoran dibayar dari', `<select name="sumber">${UI.sumberDanaOpts(localStorage.getItem('sa:rdSumber') || '').replace('Sudah dimiliki sebelumnya (tidak memotong saldo)', 'Sudah tercatat / tidak memotong saldo')}</select>`)}</div>
-      ${UI.biayaField(0, 'Opsional — total biaya transfer/pembelian untuk setoran di atas.')}
+      ${UI.field('Tanggal', `<input type="date" name="tanggal" value="${U.today()}">`)}
       <small class="muted">Kotak nilai yang dikosongkan = tidak berubah.</small>`,
       foot: `<button class="btn" data-ok>Simpan semua</button>` });
     UI.bindRp(s.el);
     s.el.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => { s.close(); setTimeout(() => UI.acts['rd-update'](b.dataset.mode === 'semua' ? { dataset: { semua: 1 } } : null), 220); });
     const hint = () => { const f = UI.formData(s.el); list.forEach(i => {
-      const v = Number(f['v_' + i.x.id]) || 0, st = Number(f['s_' + i.x.id]) || 0, el = s.el.querySelector(`[data-hint="${i.x.id}"]`);
-      if (!v && !st) { el.innerHTML = ''; return; }
-      const nv = v || (i.nilai + st), h = (nv - i.nilai) - st;
+      const v = Number(f['v_' + i.x.id]) || 0, el = s.el.querySelector(`[data-hint="${i.x.id}"]`);
+      if (!v) { el.innerHTML = ''; return; }
+      const h = v - i.nilai;
       el.innerHTML = `Hasil periode ini: <b class="${h >= 0 ? 'ok' : 'bad'}">${h >= 0 ? '+' : '−'}${U.rp(Math.abs(h))}</b>${i.nilai ? ' (' + (h >= 0 ? '+' : '−') + U.pct(Math.abs(h) / i.nilai, 1) + ')' : ''}`;
     }); };
     s.el.addEventListener('input', hint);
     s.el.querySelector('[data-ok]').onclick = () => {
-      const f = UI.formData(s.el), tgl = f.tanggal || U.today(), ops = []; let n = 0, biayaSisa = f.biayaLain || 0;
+      const f = UI.formData(s.el), tgl = f.tanggal || U.today(), ops = []; let n = 0;
       list.forEach(i => {
-        const v = Number(f['v_' + i.x.id]) || 0, st = Number(f['s_' + i.x.id]) || 0;
-        if (!v && !st) return;
-        const nilai = v || (i.nilai + st), modal = i.modal + st;
-        ops.push({ op: 'upsert', t: 'Investasi', row: rowBaru(i.x, nilai, modal, tgl) });
-        if (st) { ops.push(...UI.opsBeliAset(f.sumber, st, tgl, i.x.id, 'Setor reksa dana ' + lbl(i.x), biayaSisa)); if (f.sumber) biayaSisa = 0; }
+        const v = Number(f['v_' + i.x.id]) || 0;
+        if (!v) return;
+        ops.push({ op: 'upsert', t: 'Investasi', row: rowBaru(i.x, v, i.modal, tgl) });   // setoran (modal) tidak berubah — itu dicatat lewat Beli
         n++;
       });
       if (!n) return UI.toast('Belum ada angka yang diisi.', 'warn');
-      try { localStorage.setItem('sa:rdSumber', f.sumber || ''); } catch (e) {}
       Store.commit(ops); s.close(); UI.toast(n + ' aplikasi diperbarui.');
     };
   });
@@ -285,20 +281,55 @@
   UI.act('rd-open', el => {
     const i = apps().find(z => z.x.id === el.dataset.id); if (!i) return;
     const x = i.x, p = titik(x), col = warna(x.nama);
-    const riw = p.slice().reverse().slice(0, 8);
+    const riw = p.slice().reverse().slice(0, 8);   // tiap baris bisa diketuk untuk diubah/dihapus
     const s = UI.sheet({ title: lbl(x), body: `
       <div class="detail-head">${av(x, 'lg')}<div><small class="muted">${U.esc(x.nama)}${tujuan(x) ? ' · untuk ' + U.esc(tujuan(x).nama) : ''} · ${U.esc(UI.ownLabel(x.kepemilikan))}</small><div class="big-amt">${UI.m(i.nilai)}</div>
         <small class="${i.untung >= 0 ? 'ok' : 'bad'}">${i.untung >= 0 ? '+' : '−'}${UI.m(Math.abs(i.untung))} (${U.pct(Math.abs(i.pct), 1)}) dari setoran ${UI.ms(i.modal)}</small></div></div>
       ${p.length > 1 ? Charts.line(p.map(t => ({ d: t.d, bal: t.v })), { fit: true, fmt: 'mys', aria: 'Riwayat nilai ' + x.nama, compare: p.map(t => ({ d: t.d, bal: t.m })) }) : ''}
       <h4 class="mini-h">Riwayat update</h4>
       <div class="kv-list">${riw.map((t, k) => { const prev = p[p.length - 2 - k]; const h = prev ? (t.v - prev.v) - (t.m - prev.m) : 0, st = prev ? t.m - prev.m : 0;
-        return `<div class="kv"><span>${U.tgl(t.d)}${st ? ` <small class="muted">${st > 0 ? 'setor' : 'tarik'} ${UI.ms(Math.abs(st))}</small>` : ''}</span><b>${UI.ms(t.v)}${prev ? ` <small class="${h >= 0 ? 'ok' : 'bad'}">${h >= 0 ? '+' : '−'}${UI.ms(Math.abs(h))}</small>` : ''}</b></div>`; }).join('')}</div>
+        return `<div class="kv rw-row" data-rw="${t.d}" role="button" tabindex="0"><span>${U.tgl(t.d)}${st ? ` <small class="muted">${st > 0 ? 'setor' : 'tarik'} ${UI.ms(Math.abs(st))}</small>` : ''}</span><b>${UI.ms(t.v)}${prev ? ` <small class="${h >= 0 ? 'ok' : 'bad'}">${h >= 0 ? '+' : '−'}${UI.ms(Math.abs(h))}</small>` : ''}<span class="rw-ed">${I('pencil')}</span></b></div>`; }).join('')}</div>
       ${(() => { const tx = Store.t.Transaksi.filter(t => t.refId === x.id && (t.jenis === 'aset_beli' || t.jenis === 'aset_jual')).sort((a, b) => a.tanggal < b.tanggal ? 1 : -1).slice(0, 20);
         return tx.length ? `<h4 class="mini-h">Riwayat beli & tarik</h4><div class="list">${tx.map(t => UI.txRow(t, { date: true })).join('')}</div>` : ''; })()}
       ${x.catatan ? `<p class="muted small">${U.esc(x.catatan)}</p>` : ''}`,
       foot: `<button class="btn ghost" data-a="edit" aria-label="Ubah">${I('pencil')}</button><button class="btn ghost" data-a="tarik">${I('hand-coins')} Tarik</button><button class="btn ghost" data-a="update" aria-label="Perbarui nilai">${I('refresh-cw')}</button><button class="btn" data-a="beli">${I('plus')} Beli</button>` });
     s.el.querySelectorAll('[data-a]').forEach(b => b.onclick = () => { const a = b.dataset.a; s.close(); if (a === 'edit') UI.rdForm(x); else if (a === 'tarik') tarikForm(i); else if (a === 'beli') UI.rdBeli(x.id); else UI.acts['rd-update'](); });
+    s.el.querySelectorAll('[data-rw]').forEach(b => { const buka = () => { const d = b.dataset.rw; s.close(); riwayatForm(x.id, d); };
+      b.onclick = buka; b.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buka(); } }; });
   });
+
+  // ---------- Ubah / hapus satu baris Riwayat update ----------
+  /** Tulis ulang seluruh riwayat dari daftar titik; nilai/setoran/tanggal terkini ikut titik terakhir. */
+  function simpanRiwayat(x, pts) {
+    const rw = pts.slice().sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0).map(t => [t.d, Math.round(t.v), Math.round(t.m)]);
+    const a = rw[rw.length - 1];
+    Store.commit([{ op: 'upsert', t: 'Investasi', row: { id: x.id, riwayatNilai: rw.slice(-120), tglNilai: a[0], nilai: a[1], modal: a[2] } }]);
+  }
+  function riwayatForm(id, d) {
+    const i = apps().find(z => z.x.id === id); if (!i) return;
+    const x = i.x, p = titik(x), idx = p.findIndex(t => t.d === d), t = p[idx];
+    const balik = () => setTimeout(() => UI.acts['rd-open']({ dataset: { id } }), 220);
+    if (!t) return balik();
+    const s = UI.sheet({ title: 'Ubah riwayat update', cls: 'small', body: `
+      <p class="muted small">${U.esc(lbl(x))}</p>
+      ${UI.field('Tanggal', `<input type="date" name="tanggal" value="${t.d}">`)}
+      ${UI.field('Nilai portofolio', UI.rpInput('nilai', Math.round(t.v)))}
+      ${UI.field('Total disetor', UI.rpInput('modal', Math.round(t.m)), 'Total uang yang sudah Anda setor sampai tanggal ini')}`,
+      foot: `<button class="btn ghost danger" data-del aria-label="Hapus">${I('trash-2')}</button><button class="btn" data-ok>Simpan</button>` });
+    UI.bindRp(s.el);
+    s.el.querySelector('[data-ok]').onclick = () => {
+      const f = UI.formData(s.el), tgl = f.tanggal || t.d;
+      if (!f.nilai) return UI.toast('Isi nilai portofolio.', 'warn');
+      if (tgl !== t.d && p.some(z => z.d === tgl)) return UI.toast('Sudah ada riwayat di tanggal itu. Pilih tanggal lain.', 'warn');
+      const pts = p.map((z, k) => k === idx ? { d: tgl, v: Number(f.nilai) || 0, m: f.modal ? Number(f.modal) : z.m } : z);
+      simpanRiwayat(x, pts); s.close(); UI.toast('Riwayat diperbarui.'); balik();
+    };
+    s.el.querySelector('[data-del]').onclick = async () => {
+      if (p.length < 2) return UI.toast('Riwayat terakhir tidak bisa dihapus. Ubah angkanya saja, atau hapus portofolionya.', 'warn');
+      if (!(await UI.confirm('Hapus riwayat ' + U.tgl(t.d) + '?', 'Titik ini dihapus dari grafik dan riwayat. Transaksi beli/tarik di Mutasi tidak ikut terhapus.' + (idx === p.length - 1 ? '\nNilai portofolio kembali ke riwayat sebelumnya.' : ''), 'Hapus', true))) return;
+      simpanRiwayat(x, p.filter((z, k) => k !== idx)); s.close(); UI.toast('Riwayat dihapus.'); balik();
+    };
+  }
 
   // ---------- Tarik dana (sebagian / semua) ----------
   function tarikForm(i) {
