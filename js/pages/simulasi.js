@@ -34,7 +34,7 @@
         ${row('Sisa uang per bulan', r.surplus0, r.surplus1, v => UI.ms(v), 'naik')}
       </div>
       ${UI.sec('Proyeksi saldo kas 12 bulan', '<small class="muted">garis putus = tanpa keputusan ini</small>')}
-      <div class="card">${Charts.line(r.sim.map(p => ({ d: p.d, bal: p.bal })), { compare: r.base, fit: true, fmt: 'mys', ticks: [0, 6, 12], aria: 'Proyeksi saldo kas 12 bulan' })}
+      <div class="card">${Charts.line(r.sim.map(p => ({ d: p.d, bal: p.bal })), { compare: r.base, names: ['Dengan keputusan', 'Tanpa keputusan'], diffLabel: 'Selisih', fit: true, fmt: 'mys', ticks: [0, 6, 12], aria: 'Proyeksi saldo kas 12 bulan' })}
         <div class="row-sp small"><span class="muted">Akhir 12 bulan</span><b>${UI.ms(r.sim[12].bal)} <small class="muted">(tanpa: ${UI.ms(r.base[12].bal)})</small></b></div></div>
       ${UI.sec('Tujuan yang terpengaruh')}
       ${r.surplus1 < b.setoran && b.setoran > 0 ? `<div class="note">${I('info')} Sisa uang ${UI.ms(Math.max(0, r.surplus1))}/bln hanya cukup untuk ${U.pct(U.clamp(r.surplus1 / b.setoran, 0, 1))} setoran Tujuan (${UI.ms(b.setoran)}/bln). Tujuan di bawah melambat bila setoran dikurangi merata.</div>` : ''}

@@ -124,7 +124,7 @@
     const awal = pts[0], naik = nw.bersih - awal[1], pct = awal[1] ? naik / Math.abs(awal[1]) : 0;
     return `<div class="card nw-tren"><div class="nw-head"><div><h4 class="mini-h">${I('trending-up')} Tren kekayaan bersih</h4>
         <b class="${naik >= 0 ? 'ok' : 'bad'}">${naik >= 0 ? '+' : '−'}${UI.ms(Math.abs(naik))}${awal[1] ? ' (' + (naik >= 0 ? '+' : '−') + U.pct(Math.abs(pct), 1) + ')' : ''}</b><small class="muted"> sejak ${U.tgl(awal[0])}</small></div></div>
-      ${UI.hide() ? '<p class="muted small">Nominal disembunyikan.</p>' : Charts.line(pts.map(x => ({ d: x[0], bal: x[1] })), { fit: true, h: 150, fmt: RNG === '1b' ? 'dm' : 'mys', aria: 'Tren kekayaan bersih' })}
+      ${UI.hide() ? '<p class="muted small">Nominal disembunyikan.</p>' : Charts.line(pts.map(x => ({ d: x[0], bal: x[1] })), { fit: true, h: 150, fmt: RNG === '1b' ? 'dm' : 'mys', names: ['Kekayaan bersih'], aria: 'Tren kekayaan bersih' })}
       ${chips}</div>`;
   };
   UI.act('nw-rng', el => { RNG = el.dataset.r; UI.render(); });
@@ -151,8 +151,6 @@
         <div class="card donut-card">${Charts.donut(parts.length ? parts : [{ v: 1, color: 'var(--outline-variant)' }], ['Aset', UI.ms(nw.aset)])}
           <ul class="legend">${parts.map(x => `<li data-act="go" data-to="${x.to}"><i style="background:${x.color}"></i>${U.esc(x.label)}<b>${UI.ms(x.v)}</b></li>`).join('')}${nw.investasi ? '' : '<li class="muted small">Tambahkan emas, saham, reksa dana atau properti lewat ubin di atas.</li>'}</ul></div>
         ${nwTren(nw)}
-        ${UI.sec('Dompet & rekening', '<a class="link" href="#/aset/kas">Kelola</a>')}
-        <div class="card list">${ws.map(w => `<div class="row" data-act="wallet-open" data-id="${w.id}"><span class="cat-ic">${I(wIcon(w))}</span><div class="tx-txt"><b>${U.esc(w.nama)}</b><small>${U.esc(ownerLabel(w))}${w.likuid === false ? ' · tidak likuid' : ''}</small></div><b class="${(b[w.id] || 0) < 0 ? 'bad' : ''}">${UI.m(b[w.id] || 0)}</b></div>`).join('') || `<div class="row muted">Belum ada dompet. <button class="link" data-act="wallet-add">Tambah</button></div>`}</div>
         <div class="spacer"></div>`;
     }
   });

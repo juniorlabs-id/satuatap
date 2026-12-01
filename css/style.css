@@ -1024,3 +1024,12 @@ details.adv summary { cursor: pointer; font-weight: 600; color: var(--primary); 
 .rd-porto.dragging { background: var(--surface, #fff); box-shadow: 0 8px 24px rgba(0,0,0,.18); opacity: .96; }
 .rd-ph { border-top: 1px dashed var(--line); background: var(--primary-c); border-radius: 10px; opacity: .5; }
 .rd-urut-note { display: block; margin: -4px 0 8px; } .rd-urut-note .ic { width: 13px; height: 13px; vertical-align: -2px; }
+
+/* Tracking grafik: sentuh/geser untuk melihat nilai */
+svg[data-trk] { touch-action: pan-y; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+.chart .trk-l { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .trk-dot { fill: var(--surface, #fff); stroke: var(--primary); stroke-width: 2.5; } .chart .trk-dot2 { fill: var(--surface, #fff); stroke: var(--muted); stroke-width: 2; }
+.chart .trk-bg { fill: var(--surface, #fff); stroke: var(--line); stroke-width: 1; opacity: .97; }
+.chart .trk-t { fill: var(--ink); font-size: 10px; font-family: var(--font); } .chart .trk-t.b { font-weight: 700; }
+.chart .trk-hl { fill: var(--primary-c); opacity: .45; }
+.chart .trk-c { fill: var(--surface, #fff); } .donut .trk-v { fill: var(--ink); font-weight: 800; font-size: 11px; }

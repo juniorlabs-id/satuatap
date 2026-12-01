@@ -54,7 +54,7 @@
     const s = UI.sheet({ title: x.nama, body: `
       <div class="detail-head"><span class="cat-ic lg">${I(def.ikon)}</span><div><small class="muted">${def.label}${x.kode ? ' · ' + U.esc(x.kode) : ''}${aktif ? '' : ' · terjual ' + U.tgl(x.tglJual)}</small><div class="big-amt">${UI.m(i.nilai)}</div>
         <small class="${i.untung >= 0 ? 'ok' : 'bad'}">${i.untung >= 0 ? '+' : '−'}${UI.m(Math.abs(i.untung))} (${U.pct(i.pct, 1)})</small></div></div>
-      ${rw.length > 1 ? Charts.line(rw, { fit: true, fmt: 'mys', aria: 'Riwayat nilai' }) : ''}
+      ${rw.length > 1 ? Charts.line(rw, { fit: true, fmt: 'mys', names: ['Nilai'], aria: 'Riwayat nilai' }) : ''}
       <div class="kv-list">${[['Modal', U.rp(i.modal)], def.unit && x.unit ? ['Jumlah', fmtU(x.unit) + ' ' + def.unit + (x.kelas === 'saham' ? ' (' + fmtU(x.unit / 100) + ' lot)' : '') + ' · rata² ' + U.rp(Math.round(i.modal / x.unit))] : null,
         ['Diperoleh', U.tgl(x.tanggal)], x.jatuhTempo ? ['Jatuh tempo', U.tgl(x.jatuhTempo) + ' · ' + U.relDay(x.jatuhTempo)] : null, x.imbal ? ['Imbal hasil', x.imbal + '% / tahun'] : null,
         ['Nilai diperbarui', x.tglNilai ? U.tgl(x.tglNilai) + (i.basi ? ' · perlu diperbarui' : '') : '—'], ['Pemilik', U.esc(UI.ownLabel(x.kepemilikan))],
@@ -131,7 +131,7 @@
   const PAL = { kas: '#0F5E59', emas: '#F2B33D', saham: '#476364', reksadana: '#2E8C84', tetap: '#90D5CE', properti: '#B76E00', lain: '#BEC9C7' };
   function alokasi() {
     const a = Calc.alokasi();
-    return `${a.total ? `<div class="card donut-card">${Charts.donut(a.rows.filter(r => r.v > 0).map(r => ({ v: r.v, color: PAL[r.k] })), ['Aset', UI.ms(a.total)])}</div>` : ''}
+    return `${a.total ? `<div class="card donut-card">${Charts.donut(a.rows.filter(r => r.v > 0).map(r => ({ v: r.v, color: PAL[r.k], label: r.label })), ['Aset', UI.ms(a.total)])}</div>` : ''}
       <div class="card list">${a.rows.map(r => `<div class="row"><span class="dot-c" style="background:${PAL[r.k]}"></span><div class="grow"><div class="row-sp"><b>${r.label}</b><b>${U.pct(r.pct)}${a.adaTarget ? ' <small class="muted">/ ' + U.pct(r.target) + '</small>' : ''}</b></div>
         <div class="bar alok"><i style="width:${(r.pct * 100).toFixed(1)}%;background:${PAL[r.k]}"></i>${a.adaTarget ? `<em style="left:${(r.target * 100).toFixed(1)}%"></em>` : ''}</div>
         <small class="muted">${UI.ms(r.v)}${a.adaTarget && Math.abs(r.selisih) > a.total * 0.02 ? ' · ' + (r.selisih > 0 ? 'tambah ' : 'kurangi ') + UI.ms(Math.abs(r.selisih)) : a.adaTarget ? ' · sesuai ✓' : ''}</small></div></div>`).join('')}</div>

@@ -74,7 +74,7 @@
   const barHasil = (rows) => {
     const W = 340, H = 130, pad = { l: 6, r: 6, t: 14, b: 22 }, max = Math.max(1, ...rows.map(r => Math.abs(r.hasil)));
     const gw = (W - pad.l - pad.r) / rows.length, bw = Math.min(18, gw * 0.56), mid = pad.t + (H - pad.t - pad.b) / 2, sc = (H - pad.t - pad.b) / 2 / max;
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart rd-bars" role="img" aria-label="Hasil investasi per bulan"><line x1="${pad.l}" x2="${W - pad.r}" y1="${mid}" y2="${mid}" class="grid"/>`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart rd-bars" role="img" aria-label="Hasil investasi per bulan"${Charts.trkAttr({ k: 'b', W, H, pl: pad.l, pr: pad.r, lb: rows.map(r => U.tgl(r.ym + '-01', 'my')), v: [rows.map(r => r.hasil)], nm: ['Hasil'], u: 'rp' })}><line x1="${pad.l}" x2="${W - pad.r}" y1="${mid}" y2="${mid}" class="grid"/>`;
     rows.forEach((r, i) => {
       const cx = pad.l + gw * i + gw / 2, h = Math.max(r.ada && r.hasil ? 2 : 0, Math.abs(r.hasil) * sc);
       s += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${(r.hasil >= 0 ? mid - h : mid).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" class="${r.hasil >= 0 ? 'naik' : 'turun'}"/>`;
@@ -116,7 +116,7 @@
       <div class="card rd-trend">
         <div class="row-sp"><b>Pertumbuhan nilai</b><span class="${ubah >= 0 ? 'ok' : 'bad'} small">${ubah >= 0 ? '+' : '−'}${UI.ms(Math.abs(ubah))} hasil</span></div>
         <div class="chips sm">${[['3b', '3 bln'], ['6b', '6 bln'], ['1t', '1 thn'], ['all', 'Semua']].map(p => `<button class="chip ${PERIODE === p[0] ? 'on' : ''}" data-act="rd-per" data-p="${p[0]}">${p[1]}</button>`).join('')}</div>
-        ${Charts.line(pts, { fit: true, fmt: 'mys', aria: 'Nilai reksa dana dibanding total setoran', compare: pts.map(p => ({ d: p.d, bal: p.m })), h: 170 })}
+        ${Charts.line(pts, { fit: true, fmt: 'mys', aria: 'Nilai reksa dana dibanding total setoran', compare: pts.map(p => ({ d: p.d, bal: p.m })), names: ['Nilai portofolio', 'Total disetor'], diffLabel: 'Hasil', h: 170 })}
         <div class="rd-legend"><span><i class="l1"></i>Nilai portofolio</span><span><i class="l2"></i>Total disetor</span></div>
         <small class="muted">Jarak antara dua garis = hasil investasi (keuntungan di luar uang yang Anda setor).</small>
       </div>
@@ -327,7 +327,7 @@
     const s = UI.sheet({ title: lbl(x), body: `
       <div class="detail-head">${av(x, 'lg')}<div><small class="muted">${U.esc(x.nama)}${tujuan(x) ? ' · untuk ' + U.esc(tujuan(x).nama) : ''} · ${U.esc(UI.ownLabel(x.kepemilikan))}</small><div class="big-amt">${UI.m(i.nilai)}</div>
         <small class="${i.untung >= 0 ? 'ok' : 'bad'}">${i.untung >= 0 ? '+' : '−'}${UI.m(Math.abs(i.untung))} (${U.pct(Math.abs(i.pct), 1)}) dari setoran ${UI.ms(i.modal)}</small></div></div>
-      ${p.length > 1 ? Charts.line(p.map(t => ({ d: t.d, bal: t.v })), { fit: true, fmt: 'mys', aria: 'Riwayat nilai ' + x.nama, compare: p.map(t => ({ d: t.d, bal: t.m })) }) : ''}
+      ${p.length > 1 ? Charts.line(p.map(t => ({ d: t.d, bal: t.v })), { fit: true, fmt: 'mys', aria: 'Riwayat nilai ' + x.nama, compare: p.map(t => ({ d: t.d, bal: t.m })), names: ['Nilai portofolio', 'Total disetor'], diffLabel: 'Hasil' }) : ''}
       <h4 class="mini-h">Riwayat update</h4>
       <div class="kv-list">${riw.map((t, k) => { const prev = p[p.length - 2 - k]; const h = prev ? (t.v - prev.v) - (t.m - prev.m) : 0, st = prev ? t.m - prev.m : 0;
         return `<div class="kv rw-row" data-rw="${t.d}" role="button" tabindex="0"><span>${U.tgl(t.d)}${st ? ` <small class="muted">${st > 0 ? 'setor' : 'tarik'} ${UI.ms(Math.abs(st))}</small>` : ''}</span><b>${UI.ms(t.v)}${prev ? ` <small class="${h >= 0 ? 'ok' : 'bad'}">${h >= 0 ? '+' : '−'}${UI.ms(Math.abs(h))}</small>` : ''}<span class="rw-ed">${I('pencil')}</span></b></div>`; }).join('')}</div>

@@ -491,7 +491,7 @@
   UI.act('sh-an', el => { AN[el.dataset.k] = el.value; UI.render(); });
   const barPN = rows => {
     const W = 340, H = 140, pd = 14, max = Math.max(1, ...rows.map(r => Math.abs(r.v))), gw = (W - 12) / rows.length, bw = Math.min(18, gw * 0.56), mid = pd + (H - pd - 22) / 2, sc = (H - pd - 22) / 2 / max;
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart rd-bars" role="img" aria-label="Realized per bulan"><line x1="6" x2="${W - 6}" y1="${mid}" y2="${mid}" class="grid"/>`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart rd-bars" role="img" aria-label="Realized per bulan"${Charts.trkAttr({ k: 'b', W, H, pl: 6, pr: 6, lb: rows.map(r => r.label), v: [rows.map(r => r.v)], nm: ['Realized'], u: 'rp' })}><line x1="6" x2="${W - 6}" y1="${mid}" y2="${mid}" class="grid"/>`;
     rows.forEach((r, i) => { const cx = 6 + gw * i + gw / 2, h = Math.max(r.v ? 2 : 0, Math.abs(r.v) * sc); s += `<rect x="${(cx - bw / 2).toFixed(1)}" y="${(r.v >= 0 ? mid - h : mid).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="4" class="${r.v >= 0 ? 'naik' : 'turun'}"/>`;
       if (i % 2 === (rows.length - 1) % 2) s += `<text x="${cx}" y="${H - 6}" text-anchor="middle" class="axis${i === rows.length - 1 ? ' strong' : ''}">${U.esc(r.label)}</text>`; });
     return s + '</svg>';

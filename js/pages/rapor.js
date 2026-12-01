@@ -59,7 +59,7 @@
   function rincian() {
     const pp = per(), bd = Calc.breakdown(pp, R.by), tot = U.sum(bd, x => x.v);
     const top = bd.slice(0, 9), rest = U.sum(bd.slice(9), x => x.v);
-    const parts = top.map((x, i) => ({ v: x.v, color: PAL[i] })).concat(rest ? [{ v: rest, color: PAL[9] }] : []);
+    const parts = top.map((x, i) => ({ v: x.v, color: PAL[i], label: x.label })).concat(rest ? [{ v: rest, color: PAL[9], label: 'Lainnya' }] : []);
     return `${TILES('rincian')}${nav()}
       <div class="chips">${[['kategori', 'Kategori'], ['anggota', 'Anggota'], ['wallet', 'Dompet'], ['tag', 'Tag']].map(x => `<button class="chip ${R.by === x[0] ? 'on' : ''}" data-act="rap-by" data-v="${x[0]}">${x[1]}</button>`).join('')}</div>
       <div class="card donut-card">${Charts.donut(parts.length ? parts : [{ v: 1, color: 'var(--outline-variant)' }], ['Total keluar', UI.ms(tot)])}</div>
@@ -93,7 +93,7 @@
   function tren() {
     const ser = Calc.series(12);
     return `${TILES('tren')}<div class="card"><div class="row-sp"><b>12 periode terakhir</b><span class="legend-inline"><i class="a"></i>Masuk <i class="b"></i>Keluar</span></div>
-      ${Charts.bars(ser.map(x => ({ label: U.BLN[U.parseDate(x.p.start).getMonth()].slice(0, 3), a: x.masuk, b: x.keluar })), { aria: 'Tren 12 periode' })}</div>
+      ${Charts.bars(ser.map(x => ({ label: U.BLN[U.parseDate(x.p.start).getMonth()].slice(0, 3), a: x.masuk, b: x.keluar })), { names: ['Pemasukan', 'Pengeluaran'], aria: 'Tren 12 periode' })}</div>
       <div class="card"><table class="tbl"><thead><tr><th>Periode</th><th>Masuk</th><th>Keluar</th><th>Ditabung</th><th>Selisih</th></tr></thead><tbody>${ser.slice().reverse().map(x => `<tr><td>${U.tgl(x.p.start, 'mys')}</td><td>${U.rpShort(x.masuk)}</td><td>${U.rpShort(x.keluar)}</td><td>${U.rpShort(x.tabung)}</td><td class="${x.net >= 0 ? 'ok' : 'bad'}">${x.net >= 0 ? '+' : '−'}${U.rpShort(Math.abs(x.net))}</td></tr>`).join('')}</tbody></table>
       <small class="muted">Total 12 periode: masuk ${UI.ms(U.sum(ser, x => x.masuk))}, keluar ${UI.ms(U.sum(ser, x => x.keluar))}.</small></div><div class="spacer"></div>`;
   }

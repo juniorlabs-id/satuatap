@@ -148,7 +148,7 @@
     return `
       <div class="chips">${[30, 60, 90].map(d => `<button class="chip ${K.proj === d ? 'on' : ''}" data-act="proj-days" data-v="${d}">${d} hari</button>`).join('')}</div>
       <div class="card"><div class="row-sp"><div><small class="muted">Saldo kas likuid sekarang</small><h3>${UI.m(pr.pts[0].bal)}</h3></div><div class="r"><small class="muted">Terendah</small><h3 class="${pr.min.bal < pr.batas ? 'bad' : ''}">${UI.m(pr.min.bal)}</h3><small>${U.tgl(pr.min.d, 'dm')}</small></div></div>
-        ${Charts.line(pr.pts, { mark: mi, ticks, aria: 'Proyeksi saldo' })}
+        ${Charts.line(pr.pts, { mark: mi, ticks, names: ['Saldo'], aria: 'Proyeksi saldo' })}
         <small class="muted">Proyeksi = saldo sekarang + pemasukan rutin − tagihan/cicilan terjadwal − rata-rata belanja harian ${UI.m(pr.vd)} (90 hari terakhir).</small></div>
       ${pr.kritis ? `<div class="alert warn">${I('siren')}<div><b>Siaga Dana — ${U.tgl(pr.kritis.d, 'long')}</b><small>Perkiraan saldo ${UI.m(pr.kritis.bal)} di bawah batas aman ${UI.m(pr.batas)}. Pertimbangkan menunda belanja non-pokok, memindah dana dari tabungan, atau mengatur ulang tanggal bayar.</small></div></div>`
         : `<div class="alert ok">${I('shield-check')}<div><b>Arus kas aman</b><small>Saldo diperkirakan tetap di atas ${UI.m(pr.batas)} selama ${K.proj} hari.</small></div></div>`}

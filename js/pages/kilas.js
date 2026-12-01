@@ -16,7 +16,7 @@
       { html: `<p class="kicker">${I('arrow-left-right')} Uang masuk & keluar</p>
         <div class="stat3"><div class="stat in"><small>Pemasukan</small><b>${UI.ms(k.masuk)}</b></div><div class="stat out"><small>Pengeluaran</small><b>${UI.ms(k.keluar)}</b></div><div class="stat"><small>Ditabung</small><b>${UI.ms(k.tabung)}</b></div></div>
         <p>${k.sisa >= 0 ? `Sisa ${UI.m(k.sisa)} — ${U.pct(k.masuk ? k.sisa / k.masuk : 0)} dari pemasukan tidak habis terpakai.` : `Pengeluaran lebih besar ${UI.m(-k.sisa)} dari pemasukan.`}</p>
-        ${(() => { const ms = Object.keys(k.perBulan).sort(); return Charts.bars(ms.map(m => ({ label: U.BLN[Number(m.slice(5)) - 1].slice(0, 3), b: k.perBulan[m] })), { h: 130, selected: ms.indexOf(k.bulanBoros), aria: 'Pengeluaran per bulan' }); })()}
+        ${(() => { const ms = Object.keys(k.perBulan).sort(); return Charts.bars(ms.map(m => ({ label: U.BLN[Number(m.slice(5)) - 1].slice(0, 3), b: k.perBulan[m] })), { h: 130, selected: ms.indexOf(k.bulanBoros), names: [null, 'Pengeluaran'], aria: 'Pengeluaran per bulan' }); })()}
         ${k.bulanBoros ? `<small class="muted">Bulan paling boros: <b>${BLN(k.bulanBoros)}</b> (${UI.ms(k.perBulan[k.bulanBoros])})</small>` : ''}` },
       { html: `<p class="kicker">${I('chart-pie')} Ke mana uangnya pergi</p><h2>${U.esc(top[0] ? top[0].nama : '-')}</h2><p class="muted">kategori terbesar tahun ini</p>
         <div class="list">${top.map((x, i) => `<div class="row"><span class="cat-ic">${I(x.ikon)}</span><div class="tx-txt"><b>${i + 1}. ${U.esc(x.nama)}</b>${UI.bar(x.v / maxK, 'aman')}</div><b>${UI.ms(x.v)}</b></div>`).join('')}</div>` }

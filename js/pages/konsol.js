@@ -243,7 +243,7 @@
         const h = K.data.emas, rw = h && h.riwayat || [];
         return tiles + `<div class="card"><div class="row-sp"><div><small class="muted">Harga beli / gram</small><h3>${h && h.beli ? U.rp(h.beli) : '—'}</h3></div><div class="r"><small class="muted">Buyback / gram</small><h3>${h && h.buyback ? U.rp(h.buyback) : '—'}</h3></div></div>
             <div class="kv-list"><div class="kv"><span>Sumber</span><b>${h ? U.esc(h.sumber) : '—'}</b></div><div class="kv"><span>Tanggal</span><b>${h ? U.tgl(h.tanggal) : '—'}</b></div><div class="kv"><span>Diambil</span><b>${h && h.waktu ? U.timeAgo(h.waktu) : '—'}</b></div><div class="kv"><span>Riwayat tersimpan</span><b>${rw.length} hari</b></div></div>
-            ${rw.length > 2 ? Charts.line(rw.slice(-60).map(r => ({ d: r[0], bal: r[2] })), { fit: true, aria: 'Riwayat buyback' }) : ''}</div>
+            ${rw.length > 2 ? Charts.line(rw.slice(-60).map(r => ({ d: r[0], bal: r[2] })), { fit: true, names: ['Buyback'], aria: 'Riwayat buyback' }) : ''}</div>
           ${h && h.merek ? `${UI.sec('Merek lain (Galeri24)', '<small class="muted">' + (h.merekWaktu ? U.timeAgo(h.merekWaktu) : '') + '</small>')}<div class="card"><table class="tbl merek"><thead><tr><th>Merek</th><th>Beli</th><th>Buyback</th></tr></thead><tbody>${Object.keys(h.merek).map(k => `<tr><td>${U.esc(h.merek[k].nama)}</td><td>${U.rp(h.merek[k].beli)}</td><td>${U.rp(h.merek[k].buyback)}</td></tr>`).join('')}</tbody></table></div>` : ''}
           ${K.data.emasGalat ? `<div class="alert warn">${I('triangle-alert')}<div><b>Pengambilan terakhir gagal</b><small>${U.esc(K.data.emasGalat)}</small></div></div>` : ''}
           <button class="btn block" data-act="ks-emas-ambil">${I('refresh-cw')} Ambil harga sekarang</button>
@@ -266,7 +266,7 @@
         const bln = Object.keys(perBulan).sort().slice(-6);
         return tiles + `<div class="stat3"><div class="stat ok"><small>Keluarga aktif</small><b>${n('aktif')}</b></div><div class="stat"><small>Akun pengguna</small><b>${akun}</b></div><div class="stat"><small>Aktif 7 hari</small><b>${aktif7}</b></div></div>
           <div class="stat3"><div class="stat"><small>Kode belum dipakai</small><b>${n('baru')}</b></div><div class="stat out"><small>Dicabut</small><b>${n('dicabut')}</b></div><div class="stat"><small>Total kode</small><b>${L.length}</b></div></div>
-          ${bln.length ? `<div class="card"><b>Aktivasi per bulan</b>${Charts.bars(bln.map(k => ({ label: U.BLN[Number(k.slice(5)) - 1], a: perBulan[k].length, b: 0 })), { aria: 'Aktivasi per bulan' })}</div>` : ''}
+          ${bln.length ? `<div class="card"><b>Aktivasi per bulan</b>${Charts.bars(bln.map(k => ({ label: U.BLN[Number(k.slice(5)) - 1], a: perBulan[k].length, b: 0 })), { names: ['Aktivasi', null], unit: 'n', aria: 'Aktivasi per bulan' })}</div>` : ''}
           <div class="card kv-list"><div class="kv"><span>Sisa kuota email hari ini</span><b>${K.data.kuotaEmail}</b></div><div class="kv"><span>Ringkasan dalam antrean</span><b>${K.data.antrean}</b></div><div class="kv"><span>Ringkasan terkirim (total)</span><b>${K.data.terkirim}</b></div><div class="kv"><span>Versi relay</span><b>${U.esc(K.data.ver)}</b></div></div>`;
       }
       return tiles + `
