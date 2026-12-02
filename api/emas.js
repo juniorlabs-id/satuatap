@@ -5,7 +5,8 @@
  * dan tab "jual" (buyback, sebelum potongan PPh). Hasil di-cache di edge Vercel 30 menit
  * sehingga situs Logam Mulia paling banyak dibuka 2× per 30 menit.
  * Bila logammulia.com menolak, dibaca dari situs yang menyalin harga resmi Antam (Kontan, harga-emas.org).
- * Harga merek lain (UBS, Galeri24, Lotus Archi, Emaskita) dibaca dari galeri24.co.id.
+ * Harga merek lain dibaca dari situs resmi masing-masing: Galeri 24 (galeri24.co.id), UBS (ubslifestyle.com),
+ * Lotus Archi (lotusarchi.com), HRTA Gold (hrtagold.id) dan Waris Sampoerna (sampoernagold.com).
  * Tambahkan ?cek=1 untuk melihat diagnosis (kode HTTP & cuplikan halaman). */
 const URL_BELI = ['https://www.logammulia.com/harga-hari-ini/emas?tab=beli', 'https://logammulia.com/harga-hari-ini/emas?tab=beli'];
 const URL_JUAL = ['https://www.logammulia.com/harga-hari-ini/emas?tab=jual', 'https://logammulia.com/harga-hari-ini/emas?tab=jual'];
@@ -138,21 +139,97 @@ function parseG24(html) {
   });
   return out;
 }
-async function merekLain(log, cek, cuplikan) {
+/* ---------- Merek lain: setiap merek dibaca dari situs resminya (1 gram) ---------- */
+const HDR_ID = Object.assign({}, HDR, { Referer: 'https://www.google.com/' });
+async function ambilHtml(url, log, nama, ms) {
   try {
-    const r = await fetch(URL_G24, { headers: Object.assign({}, HDR, { Referer: 'https://galeri24.co.id/' }), redirect: 'follow', signal: AbortSignal.timeout(12000) });
-    log.push('Galeri24 → HTTP ' + r.status);
-    if (!r.ok) return {};
-    const h = await r.text(), o = parseG24(h);
-    if (cek) { const t = teks(h), i = t.search(/Updated|Diperbarui/i); cuplikan.Galeri24 = i >= 0 ? t.slice(Math.max(0, i - 120), i + 2500) : t.slice(0, 1500); }
-    log.push('Galeri24: ' + (Object.keys(o).join(', ') || 'tabel merek tidak terbaca'));
-    return o;
-  } catch (e) { log.push('Galeri24 → ' + (e && e.message)); return {}; }
+    const r = await fetch(url, { headers: HDR_ID, redirect: 'follow', signal: AbortSignal.timeout(ms || 9000) });
+    log.push(nama + ' → HTTP ' + r.status);
+    return r.ok ? await r.text() : '';
+  } catch (e) { log.push(nama + ' → ' + (e && e.message)); return ''; }
+}
+const sah = (beli, buyback) => wajar(beli) && wajar(buyback) && buyback < beli && buyback > beli * 0.75;
+const rp1 = m => m ? rupiah(m) : 0;
+
+// Galeri 24 — tabel "Harga GALERI 24" (berat 1 gram), tanpa merek lain di halaman itu
+async function srcGaleri24(log, cek, cup) {
+  const h = await ambilHtml('https://galeri24.co.id/harga-emas', log, 'Galeri24');
+  if (!h) return null;
+  if (cek) { const t = teks(h), i = t.search(/Updated|Diperbarui/i); cup.Galeri24 = i >= 0 ? t.slice(Math.max(0, i - 80), i + 700) : t.slice(0, 900); }
+  const o = parseG24(h).GALERI24;
+  return o ? { nama: 'Galeri 24', beli: o.beli, buyback: o.buyback, tanggal: o.tanggal } : null;
+}
+
+// UBS — harga beli: halaman produk 1 gram; buyback: halaman "Harga Buyback Hari Ini" (tabel 1 Gram)
+async function srcUBS(log, cek, cup) {
+  const [hb, hk] = await Promise.all([ambilHtml('https://ubslifestyle.com/fine-gold-1gram/', log, 'UBS beli'), ambilHtml('https://ubslifestyle.com/harga-buyback-hari-ini/', log, 'UBS buyback')]);
+  let beli = 0, buyback = 0, tanggal = '';
+  if (hb) {
+    const m = /product:price:amount["']?[^>]*?content=["']?(\d{6,9})/i.exec(hb) || /content=["']?(\d{6,9})["']?[^>]*?product:price:amount/i.exec(hb);
+    beli = m ? Number(m[1]) : 0;
+    if (!beli) { const t = teks(hb), k = t.search(/UBS\s+Logam\s+Mulia\s+1\s+Gram/i), mm = /Rp\.?\s?([\d.]{7,13})/i.exec(k >= 0 ? t.slice(k) : t); beli = rp1(mm && mm[1]); }
+  }
+  if (hk) {
+    const t = teks(hk), m = /(?:^|\s)1\s*Gram\s+Rp\.?\s?([\d.]{6,13})\s+Rp\.?\s?([\d.]{6,13})/i.exec(t);
+    if (m) { if (!beli) beli = rupiah(m[1]); buyback = rupiah(m[2]); }
+    tanggal = tglTeks((/Date\s+(\d{1,2}\s+[A-Za-z]+\s+\d{4})/i.exec(t) || [])[1]);
+    if (cek) cup.UBS = t.slice(Math.max(0, t.search(/Harga\s+BuyBack\s+UBS/i)), Math.max(0, t.search(/Harga\s+BuyBack\s+UBS/i)) + 500);
+  }
+  return sah(beli, buyback) ? { nama: 'UBS', beli, buyback, tanggal } : null;
+}
+
+// Lotus Archi — halaman "Pricing": baris "1 gr" (harga jual) + "Buyback Price"
+async function srcLotus(log, cek, cup) {
+  const h = await ambilHtml('https://lotusarchi.com/pricing/', log, 'LotusArchi');
+  if (!h) return null;
+  const t = teks(h), k = t.search(/Gold\s*Price/i), seg = k >= 0 ? t.slice(Math.max(0, k - 40)) : t;
+  if (cek) cup.LotusArchi = seg.slice(0, 700);
+  const head = /(\d{1,2}\s+[A-Za-z]+\s+\d{4})\s*\|\|\s*Gold\s*Price\s*\/?\s*gram\s*:?\s*Rp\.?\s?([\d.]{6,13})\s*\|\|\s*Buy\s*back\s*Price\s*:?\s*Rp\.?\s?([\d.]{6,13})/i.exec(seg);
+  const row = /(?:^|\s)1\s*gr\b\s*:?\s*(?:Rp\.?\s?)?([\d.]{6,13})/i.exec(seg);
+  const buyback = head ? rupiah(head[3]) : rp1(((/Buy\s*back\s*Price\s*:?\s*Rp\.?\s?([\d.]{6,13})/i).exec(seg) || [])[1]);
+  const beli = row ? rupiah(row[1]) : (head ? rupiah(head[2]) : 0);
+  return sah(beli, buyback) ? { nama: 'Lotus Archi', beli, buyback, tanggal: head ? tglTeks(head[1]) : '' } : null;
+}
+
+// HRTA Gold — situs Next.js: judul halaman memuat harga 1 gram; buyback dicari di data yang ikut terkirim bila ada
+async function srcHRTA(log, cek, cup) {
+  const h = await ambilHtml('https://hrtagold.id/en/gold-price', log, 'HRTA');
+  if (!h) return null;
+  const jdl = /<title[^>]*>([^<]*)<\/title>/i.exec(h);
+  const beli = rp1(jdl && (/Rp\.?\s?([\d.]{7,13})/i.exec(jdl[1]) || [])[1]);
+  let buyback = 0;
+  const cari = [/["']?(?:buy[_\s-]?back|harga[_\s-]?buy[_\s-]?back|buyBackPrice)["']?\s*[:=]\s*["']?(\d{6,8})/i, /Buy\s*back[^0-9]{0,40}Rp\.?\s?([\d.]{7,13})/i];
+  const t = teks(h);
+  for (const re of cari) { const m = re.exec(h) || re.exec(t); if (m) { const v = rupiah(m[1]); if (beli && v < beli && v > beli * 0.75) { buyback = v; break; } } }
+  if (cek) { const i = h.search(/buy[_\s-]?back/i); cup.HRTA = { judul: jdl && jdl[1], cuplikanBuyback: i >= 0 ? h.slice(Math.max(0, i - 150), i + 250) : 'kata "buyback" tidak ada di HTML (data dimuat lewat JavaScript)' }; }
+  return wajar(beli) ? { nama: 'HRTA Gold', beli, buyback, tanggal: '' } : null;
+}
+
+// Waris Sampoerna — halaman produk 1 gram: "Rp x" lalu "Harga Buyback Rp y"
+async function srcSampoerna(log, cek, cup) {
+  const h = await ambilHtml('https://sampoernagold.com/product-detail/waris-sampoerna-1-gr', log, 'Sampoerna');
+  if (!h) return null;
+  const t = teks(h), m = /Rp\.?\s?([\d.]{7,13})\s+Harga\s+Buy\s*back\s+Rp\.?\s?([\d.]{7,13})/i.exec(t);
+  if (cek) { const i = t.search(/Harga\s+Buy\s*back/i); cup.Sampoerna = i >= 0 ? t.slice(Math.max(0, i - 120), i + 120) : t.slice(0, 400); }
+  const beli = m ? rupiah(m[1]) : 0, buyback = m ? rupiah(m[2]) : 0;
+  return sah(beli, buyback) ? { nama: 'Waris Sampoerna', beli, buyback, tanggal: '' } : null;
+}
+
+const SUMBER_MEREK = { GALERI24: srcGaleri24, UBS: srcUBS, LOTUSARCHI: srcLotus, HRTAGOLD: srcHRTA, WARISSAMPOERNA: srcSampoerna };
+async function merekLain(log, cek, cuplikan) {
+  const out = {};
+  await Promise.all(Object.keys(SUMBER_MEREK).map(async k => {
+    try { const v = await SUMBER_MEREK[k](log, cek, cuplikan); if (v) out[k] = v; else log.push(k + ': harga tidak terbaca'); }
+    catch (e) { log.push(k + ' → ' + (e && e.message)); }
+  }));
+  log.push('Merek terbaca: ' + (Object.keys(out).join(', ') || '—'));
+  return out;
 }
 
 module.exports = async (req, res) => {
   const cek = /[?&]cek=1/.test(req.url || ''), log = [];
   let beli = 0, buyback = 0, pb = null, pj = null, cuplikan = {};
+  const pMerek = merekLain(log, cek, cuplikan);            // merek lain dibaca paralel dengan Antam
   try { pb = await halaman(URL_BELI, log); beli = parseBeli(pb.html); } catch (e) {}
   try { pj = await halaman(URL_JUAL, log); buyback = parseJual(pj.html); } catch (e) {}
   if (!beli && pb) beli = await lewatJson(pb, JSON_BELI, log);
@@ -160,7 +237,7 @@ module.exports = async (req, res) => {
   if (cek) [['beli', pb], ['jual', pj]].forEach(([k, p]) => { if (p) { const t = teks(p.html), i = t.search(/1\s*gr/i); cuplikan[k] = i >= 0 ? t.slice(Math.max(0, i - 200), i + 250) : t.slice(0, 450); } });
   let ok = wajar(beli) && wajar(buyback) && buyback < beli && buyback > beli * 0.8, sumber = 'Logam Mulia (Antam)', tanggal = '';
   if (!ok || cek) { const v = await lewatCermin(log, cek, cuplikan); if (v && !ok) { ok = true; beli = v.beli; buyback = v.buyback; tanggal = v.tanggal || ''; sumber = 'Logam Mulia (Antam) · via ' + v.via; } }
-  const merek = await merekLain(log, cek, cuplikan);
+  const merek = await pMerek;
   delete merek.ANTAM;                                     // Antam hanya dari Logam Mulia
   const adaMerek = Object.keys(merek).length > 0;
   const body = ok ? { success: true, data: { beli, buyback, sumber, tanggal, merek, waktu: new Date().toISOString() } }

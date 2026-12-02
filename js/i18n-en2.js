@@ -1474,4 +1474,5 @@ Object.assign(window.I18N_EN, {"AI tidak bisa dihubungi. Coba lagi.":"Couldn't r
 "▲ {rp} sejak awal":"▲ {rp} since the start",
 "▼ {rp} / {n} bln":"▼ {rp} / {n} mo",
 "▼ {rp} / {n} thn":"▼ {rp} / {n} yr",
-"▼ {rp} sejak awal":"▼ {rp} since the start"});
+"▼ {rp} sejak awal":"▼ {rp} since the start",
+"harga per gram (1 g) · situs resmi tiap merek":"price per gram (1 g) · each brand's official site"});

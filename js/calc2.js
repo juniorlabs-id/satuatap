@@ -14,7 +14,7 @@
     for (let i = 119; i >= 0; i--) { v = Math.round((v + (Math.sin(i / 9) * 9000) + 1500) / 1000) * 1000; out.push([U.addDays(U.today(), -i), v, Math.round(v * 0.918 / 1000) * 1000]); }
     const l = out[out.length - 1];
     const mk = (nama, fb, fj) => ({ nama, beli: Math.round(l[1] * fb / 1000) * 1000, buyback: Math.round(l[2] * fj / 1000) * 1000, tanggal: l[0] });
-    const merek = { UBS: mk('UBS', 0.972, 0.984), GALERI24: mk('GALERI 24', 0.986, 1.004), LOTUSARCHI: mk('LOTUS ARCHI', 0.976, 0.98), EMASKITA: mk('EMASKITA', 0.964, 0.986) };
+    const merek = { GALERI24: mk('Galeri 24', 0.986, 1.004), UBS: mk('UBS', 0.972, 0.984), LOTUSARCHI: mk('Lotus Archi', 1.04, 0.98), HRTAGOLD: mk('HRTA Gold', 0.91, 0.99), WARISSAMPOERNA: mk('Waris Sampoerna', 0.97, 1.06) };
     return { beli: l[1], buyback: l[2], tanggal: l[0], sumber: 'Contoh (mode demo)', waktu: new Date().toISOString(), riwayat: out, merek, at: Date.now() };
   }
   /** Ambil harga terbaru dari relay (maks tiap 3 jam kecuali dipaksa). */
@@ -46,20 +46,21 @@
     return h;
   });
   C.geserHarga = 0;                            // simulasi ± % (halaman Brankas Emas)
-  /** Harga merek lain (UBS, Galeri24, Lotus Archi, Emaskita…) dari Galeri24. Antam selalu dari Logam Mulia. */
+  /** Harga merek lain (Galeri 24, UBS, Lotus Archi, HRTA Gold, Waris Sampoerna) dari situs resmi masing-masing. Antam selalu dari Logam Mulia. */
+  C.SUMBER_MEREK = { GALERI24: 'galeri24.co.id', UBS: 'ubslifestyle.com', LOTUSARCHI: 'lotusarchi.com', HRTAGOLD: 'hrtagold.id', WARISSAMPOERNA: 'sampoernagold.com' };
   C.kunciMerek = m => String(m || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   C.hargaMerekList = () => { const d = Harga.data && Harga.data.merek; return d ? Object.keys(d).map(k => Object.assign({ key: k }, d[k])).sort((a, b) => a.nama.localeCompare(b.nama)) : []; };
   /** Harga untuk satu keping: {beli, buyback, sumber, merek:true|false}. Perhiasan & merek tanpa data → harga Antam × kadar. */
   C.hargaLot = (e) => {
     const k = C.kunciMerek(e && e.merek), d = Harga.data && Harga.data.merek, x = d && k && k !== 'ANTAM' && e.bentuk !== 'perhiasan' ? d[k] : null;
-    if (x && x.buyback) return { beli: x.beli, buyback: x.buyback, sumber: x.nama + ' · Galeri24', merek: true, tanggal: x.tanggal };
+    if (x && x.buyback) return { beli: x.beli, buyback: x.buyback, sumber: x.nama + ' · ' + (C.SUMBER_MEREK[k] || 'Galeri24'), merek: true, tanggal: x.tanggal };
     const h = C.hargaEmas(); return h ? { beli: h.beli, buyback: h.buyback, sumber: h.sumber, merek: false, tanggal: h.tanggal } : null;
   };
 
   // ---------- Brankas Emas ----------
   const gramOf = e => (e.gramKeping || 0) * (e.jumlah || 1);
   const murni = e => gramOf(e) * U.clamp((e.kadar || 24) / 24, 0, 1);
-  C.MEREK_EMAS = ['Antam', 'UBS', 'Galeri24', 'Lotus Archi', 'Emaskita', 'King Halim', 'Pegadaian (digital)', 'Perhiasan', 'Lainnya'];
+  C.MEREK_EMAS = ['Antam', 'Galeri 24', 'UBS', 'Lotus Archi', 'HRTA Gold', 'Waris Sampoerna', 'Perhiasan', 'Lainnya'];
   C.GRAMASI = [0.5, 1, 2, 3, 5, 10, 25, 50, 100];
   C.emasLots = (all) => M('emasLots:' + !!all + ':' + C.geserHarga, () => {
     const f = 1 + C.geserHarga / 100;
