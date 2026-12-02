@@ -282,12 +282,15 @@
   }
 
   // ---------- Halaman ----------
-  const TILES = cur => UI.tiles([
-    { id: '', icon: 'gem', label: 'Ringkasan', to: 'emas', gold: true }, { id: 'koleksi', icon: 'layers', label: 'Koleksi', to: 'emas/koleksi', gold: true },
-    { id: 'harga', icon: 'trending-up', label: 'Harga & Alert', to: 'emas/harga', gold: true }, { id: 'simulasi', icon: 'calculator', label: 'Simulasi Jual', to: 'emas/simulasi', gold: true },
-    { id: 'beli', icon: 'circle-plus', label: 'Catat Beli', act: 'emas-beli', gold: true }, { id: 'zakat', icon: 'hand-heart', label: 'Zakat Emas', to: 'zakat', gold: true },
-    { id: 'tujuan', icon: 'target', label: 'Goals', to: 'tujuan', gold: true }, { id: 'alok', icon: 'scale', label: 'Alokasi', to: 'investasi/alokasi', gold: true }
+  // Halaman utama Brankas Emas: 4 submenu saja. Di dalam submenu, ubin disembunyikan (kembali lewat tombol ←).
+  const TILES = cur => cur ? '' : UI.tiles([
+    { id: 'koleksi', icon: 'layers', label: 'Koleksi', to: 'emas/koleksi', gold: true },
+    { id: 'harga', icon: 'trending-up', label: 'Harga & Alert', to: 'emas/harga', gold: true },
+    { id: 'simulasi', icon: 'calculator', label: 'Simulasi Jual', to: 'emas/simulasi', gold: true },
+    { id: 'zakat', icon: 'hand-heart', label: 'Zakat Emas', to: 'zakat', gold: true }
   ], cur);
+  let ERNG = 'semua';   // rentang grafik buyback: 1b | 6b | 1t | semua
+  UI.act('emas-rng', el => { ERNG = el.dataset.r; UI.render(); });
   const priceChip = h => h ? `<div class="price-chip ${h.basi ? 'stale' : ''}">${I(h.mode === 'manual' ? 'pencil' : 'radio')}<span>Beli <b>${U.rpShort(h.beli)}</b> · Buyback <b>${U.rpShort(h.buyback)}</b> /g</span><small>${U.tgl(h.tanggal, 'dm')}${h.basi ? ' · perlu diperbarui' : ''}</small></div>`
     : `<div class="alert warn" data-act="emas-manual">${I('triangle-alert')}<div><b>Harga emas belum tersedia</b><small>Ketuk untuk mengisi harga manual sementara.</small></div></div>`;
   const lotRow = l => `<div class="row" data-act="emas-open" data-id="${l.e.id}"><span class="cat-ic gold">${I(l.e.bentuk === 'perhiasan' ? 'sparkles' : l.e.bentuk === 'digital' ? 'smartphone' : 'gem')}</span>
@@ -310,22 +313,24 @@
       }
       if (p === 'harga') {
         let a = {}; try { a = JSON.parse(Store.setting('hargaAlert', '') || '{}'); } catch (e) {}
-        const rw = h && h.riwayat ? h.riwayat.slice(-90) : [];
+        const rwAll = h && h.riwayat ? h.riwayat : [];
+        const dari = { '1b': U.addMonths(U.today(), -1), '6b': U.addMonths(U.today(), -6), '1t': U.addMonths(U.today(), -12), semua: '' }[ERNG] || '';
+        const rw = rwAll.filter(r => !dari || r[0] >= dari);
         const pts = rw.map(r => ({ d: r[0], bal: r[2] }));
-        const ch = rw.length > 1 ? rw[rw.length - 1][2] - rw[Math.max(0, rw.length - 31)][2] : 0;
+        const ch = rw.length > 1 ? rw[rw.length - 1][2] - rw[0][2] : 0;
+        const ernLbl = { '1b': '/ 1 bln', '6b': '/ 6 bln', '1t': '/ 1 thn', semua: 'sejak awal' }[ERNG] || '';
+        const chips = `<div class="chips">${[['1b', '1 bln'], ['6b', '6 bln'], ['1t', '1 thn'], ['semua', 'Semua']].map(r => `<button class="chip sm ${ERNG === r[0] ? 'on' : ''}" data-act="emas-rng" data-r="${r[0]}">${r[1]}</button>`).join('')}</div>`;
+        const lebar = pts.length > 1 ? U.diffDays(pts[0].d, pts[pts.length - 1].d) : 0;
         // perubahan harian (dibanding data hari sebelumnya) — beli & buyback
         const hr = (h && h.riwayat ? h.riwayat : []).filter(r => r && r[0]);
         const dl = k => { if (hr.length < 2) return null; const a = Number(hr[hr.length - 1][k]), b = Number(hr[hr.length - 2][k]); return a > 0 && b > 0 ? { d: a - b, pct: (a - b) / b, dari: hr[hr.length - 2][0], tgl: hr[hr.length - 1][0] } : null; };
         const dlTxt = x => { if (!x) return ''; const n = U.diffDays(x.dari, x.tgl), lbl = n === 1 ? 'dibanding kemarin' : 'dibanding ' + U.tgl(x.dari, 'dm');
           return `<span class="emas-dlt"><small class="${x.d > 0 ? 'ok' : x.d < 0 ? 'bad' : 'muted'}">${x.d === 0 ? 'tidak berubah' : (x.d > 0 ? '▲ ' : '▼ ') + U.rp(Math.abs(x.d)) + ' (' + (x.d > 0 ? '+' : '−') + U.pct(Math.abs(x.pct), 1) + ')'}</small> <small class="muted">${lbl}</small></span>`; };
-        const harian = hr.slice(-8).map((r, i, a) => { const p = i ? a[i - 1] : hr[hr.length - a.length - 1]; return { tgl: r[0], beli: Number(r[1]), bb: Number(r[2]), db: p && p[1] > 0 && r[1] > 0 ? r[1] - p[1] : null, dbb: p && p[2] > 0 && r[2] > 0 ? r[2] - p[2] : null }; }).reverse();
-        const cel = (v, d) => v > 0 ? `${U.rp(v)}${d == null ? '' : `<small class="${d > 0 ? 'ok' : d < 0 ? 'bad' : 'muted'}">${d === 0 ? '—' : (d > 0 ? '▲ ' : '▼ ') + U.rp(Math.abs(d))}</small>`}` : '—';
         return TILES('harga') + `${UI.emasAlert()}
           <div class="card"><div class="row-sp"><div><small class="muted">Harga beli / gram</small><h3>${h ? U.rp(h.beli) : '—'}</h3>${dlTxt(dl(1))}</div><div class="r"><small class="muted">Buyback / gram</small><h3>${h ? U.rp(h.buyback) : '—'}</h3>${dlTxt(dl(2))}</div></div>
             ${h ? `<small class="muted">Selisih beli–buyback ${U.rp(h.beli - h.buyback)} (${U.pct((h.beli - h.buyback) / h.beli, 1)}) · ${U.esc(h.sumber)} · ${U.tgl(h.tanggal)}</small>` : ''}
-            ${pts.length > 2 ? `<h4 class="mini-h">Buyback ${pts.length} hari terakhir <small class="${ch >= 0 ? 'ok' : 'bad'}">${ch >= 0 ? '▲' : '▼'} ${U.rp(Math.abs(ch))} / 30 hari</small></h4>${Charts.line(pts, { fit: true, names: ['Harga buyback'], deltaLabel: 'Perubahan harian', aria: 'Riwayat harga buyback' })}` : ''}
+            ${rwAll.length > 2 ? `<h4 class="mini-h">Buyback ${pts.length} hari terakhir${pts.length > 1 ? ` <small class="${ch >= 0 ? 'ok' : 'bad'}">${ch >= 0 ? '▲' : '▼'} ${U.rp(Math.abs(ch))} ${ernLbl}</small>` : ''}</h4>${pts.length > 2 ? Charts.line(pts, { fit: true, fmt: lebar > 120 ? 'mys' : 'dm', names: ['Harga buyback'], deltaLabel: 'Perubahan harian', aria: 'Riwayat harga buyback' }) : '<p class="muted small">Belum ada cukup titik pada rentang ini.</p>'}${chips}` : ''}
             <div class="row-btns"><button class="btn ghost sm" data-act="emas-refresh">${I('refresh-cw')} Perbarui</button><button class="btn ghost sm" data-act="emas-manual">${I('pencil')} Isi manual</button></div></div>
-          ${harian.length > 1 ? `${UI.sec('Perubahan harian', '<small class="muted">dibanding data hari sebelumnya</small>')}<div class="card"><table class="tbl merek harian"><thead><tr><th>Tanggal</th><th>Beli</th><th>Buyback</th></tr></thead><tbody>${harian.map(x => `<tr><td>${U.tgl(x.tgl, 'dm')}</td><td>${cel(x.beli, x.db)}</td><td>${cel(x.bb, x.dbb)}</td></tr>`).join('')}</tbody></table></div>` : ''}
           ${(() => { const ml = Calc.hargaMerekList(); return ml.length ? `${UI.sec('Merek lain', '<small class="muted">harga per gram (1 g) · galeri24.co.id</small>')}<div class="card"><table class="tbl merek"><thead><tr><th>Merek</th><th>Beli</th><th>Buyback</th></tr></thead><tbody>${ml.map(x => `<tr><td>${U.esc(x.nama)}</td><td>${U.rp(x.beli)}</td><td>${U.rp(x.buyback)}</td></tr>`).join('')}</tbody></table>
             <small class="muted">Dipakai otomatis untuk keping bermerek sama. Antam selalu mengikuti logammulia.com; perhiasan & merek lain memakai harga Antam × kadar.</small></div>` : ''; })()}
           <div class="card">${UI.field('Sumber harga yang dipakai', `<select data-change="emas-mode"><option value="otomatis" ${Store.setting('hargaEmasMode', 'otomatis') !== 'manual' ? 'selected' : ''}>Otomatis (harian, dari JuniorLabs)</option><option value="manual" ${Store.setting('hargaEmasMode', '') === 'manual' ? 'selected' : ''}>Manual (isian keluarga)</option></select>`, 'Antam mengikuti logammulia.com; UBS, Galeri24, Lotus Archi & Emaskita mengikuti galeri24.co.id. Isian manual hanya mengganti harga Antam.')}</div>

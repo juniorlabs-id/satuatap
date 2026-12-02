@@ -1468,4 +1468,10 @@ Object.assign(window.I18N_EN, {"AI tidak bisa dihubungi. Coba lagi.":"Couldn't r
 "(Admin keluarga).":"(family Admin).",
 "(gerigi).":"(gear icon).",
 "SBN / obligasi":"SBN / bonds",
-"Contoh (mode demo)":"Sample (demo mode)"});
+"Contoh (mode demo)":"Sample (demo mode)",
+"▲ {rp} / {n} bln":"▲ {rp} / {n} mo",
+"▲ {rp} / {n} thn":"▲ {rp} / {n} yr",
+"▲ {rp} sejak awal":"▲ {rp} since the start",
+"▼ {rp} / {n} bln":"▼ {rp} / {n} mo",
+"▼ {rp} / {n} thn":"▼ {rp} / {n} yr",
+"▼ {rp} sejak awal":"▼ {rp} since the start"});
