@@ -1054,3 +1054,11 @@ svg[data-trk] { touch-action: pan-y; -webkit-tap-highlight-color: transparent; u
 .emas-px > div > small.muted { display: block; line-height: 1.3; }
 .emas-px h3 { margin: 2px 0 4px; white-space: nowrap; }
 .emas-px .emas-dlt { margin-top: 0; } .emas-px .emas-dlt small { display: block; line-height: 1.35; white-space: nowrap; }
+
+/* Emas › Harga (perbaikan): kedua kolom memakai tata letak identik — kolom flex dengan jarak tetap */
+.row-sp.emas-px > div { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; text-align: left; }
+.row-sp.emas-px > div.r { align-items: flex-end; text-align: right; }
+.row-sp.emas-px h3 { margin: 0; line-height: 1.25; }
+.row-sp.emas-px > div > small.muted { margin: 0; }
+.row-sp.emas-px .emas-dlt { margin: 0; display: flex; flex-direction: column; gap: 1px; }
+.row-sp.emas-px > div.r .emas-dlt { align-items: flex-end; }
