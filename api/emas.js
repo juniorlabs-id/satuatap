@@ -6,7 +6,7 @@
  * sehingga situs Logam Mulia paling banyak dibuka 2× per 30 menit.
  * Bila logammulia.com menolak, dibaca dari situs yang menyalin harga resmi Antam (Kontan, harga-emas.org).
  * Harga merek lain dibaca dari situs resmi masing-masing: Galeri 24 (galeri24.co.id), UBS (ubslifestyle.com),
- * Lotus Archi (lotusarchi.com), HRTA Gold (hrtagold.id) dan Waris Sampoerna (sampoernagold.com).
+ * Lotus Archi (API lotusarchi.com), HRTA Gold (API hrtagold.id) dan Waris Sampoerna (sampoernagold.com).
  * Tambahkan ?cek=1 untuk melihat diagnosis (kode HTTP & cuplikan halaman). */
 const URL_BELI = ['https://www.logammulia.com/harga-hari-ini/emas?tab=beli', 'https://logammulia.com/harga-hari-ini/emas?tab=beli'];
 const URL_JUAL = ['https://www.logammulia.com/harga-hari-ini/emas?tab=jual', 'https://logammulia.com/harga-hari-ini/emas?tab=jual'];
@@ -148,6 +148,14 @@ async function ambilHtml(url, log, nama, ms) {
     return r.ok ? await r.text() : '';
   } catch (e) { log.push(nama + ' → ' + (e && e.message)); return ''; }
 }
+async function ambilJson(url, log, nama, ms) {
+  try {
+    const r = await fetch(url, { headers: Object.assign({}, HDR_ID, { Accept: 'application/json, text/plain, */*' }), redirect: 'follow', signal: AbortSignal.timeout(ms || 9000) });
+    log.push(nama + ' → HTTP ' + r.status);
+    if (!r.ok) return null;
+    return JSON.parse(await r.text());
+  } catch (e) { log.push(nama + ' → ' + (e && e.message)); return null; }
+}
 const sah = (beli, buyback) => wajar(beli) && wajar(buyback) && buyback < beli && buyback > beli * 0.75;
 const rp1 = m => m ? rupiah(m) : 0;
 
@@ -178,31 +186,27 @@ async function srcUBS(log, cek, cup) {
   return sah(beli, buyback) ? { nama: 'UBS', beli, buyback, tanggal } : null;
 }
 
-// Lotus Archi — halaman "Pricing": baris "1 gr" (harga jual) + "Buyback Price"
+// Lotus Archi — API resmi situsnya (wp-json): entri terbaru → harga_emas (beli) & buyback_emas, per gram
 async function srcLotus(log, cek, cup) {
-  const h = await ambilHtml('https://lotusarchi.com/pricing/', log, 'LotusArchi');
-  if (!h) return null;
-  const t = teks(h), k = t.search(/Gold\s*Price/i), seg = k >= 0 ? t.slice(Math.max(0, k - 40)) : t;
-  if (cek) cup.LotusArchi = seg.slice(0, 700);
-  const head = /(\d{1,2}\s+[A-Za-z]+\s+\d{4})\s*\|\|\s*Gold\s*Price\s*\/?\s*gram\s*:?\s*Rp\.?\s?([\d.]{6,13})\s*\|\|\s*Buy\s*back\s*Price\s*:?\s*Rp\.?\s?([\d.]{6,13})/i.exec(seg);
-  const row = /(?:^|\s)1\s*gr\b\s*:?\s*(?:Rp\.?\s?)?([\d.]{6,13})/i.exec(seg);
-  const buyback = head ? rupiah(head[3]) : rp1(((/Buy\s*back\s*Price\s*:?\s*Rp\.?\s?([\d.]{6,13})/i).exec(seg) || [])[1]);
-  const beli = row ? rupiah(row[1]) : (head ? rupiah(head[2]) : 0);
-  return sah(beli, buyback) ? { nama: 'Lotus Archi', beli, buyback, tanggal: head ? tglTeks(head[1]) : '' } : null;
+  const j = await ambilJson('https://lotusarchi.com/wp-json/la/v1/harga-gold', log, 'LotusArchi');
+  const arr = j && Array.isArray(j.data) ? j.data.filter(x => x && /^\d{4}-\d{2}-\d{2}$/.test(String(x.tanggal))) : [];
+  if (cek) cup.LotusArchi = arr.slice(0, 3);
+  if (!arr.length) return null;
+  arr.sort((a, b) => (a.tanggal < b.tanggal ? 1 : a.tanggal > b.tanggal ? -1 : Number(b.harga_id) - Number(a.harga_id)));
+  const x = arr[0], beli = Number(x.harga_emas), buyback = Number(x.buyback_emas);
+  return sah(beli, buyback) ? { nama: 'Lotus Archi', beli, buyback, tanggal: x.tanggal } : null;
 }
 
-// HRTA Gold — situs Next.js: judul halaman memuat harga 1 gram; buyback dicari di data yang ikut terkirim bila ada
+// HRTA Gold — API harga harian: seri "Gold", gramasi 1 → price (beli) & buyback_price
 async function srcHRTA(log, cek, cup) {
-  const h = await ambilHtml('https://hrtagold.id/en/gold-price', log, 'HRTA');
-  if (!h) return null;
-  const jdl = /<title[^>]*>([^<]*)<\/title>/i.exec(h);
-  const beli = rp1(jdl && (/Rp\.?\s?([\d.]{7,13})/i.exec(jdl[1]) || [])[1]);
-  let buyback = 0;
-  const cari = [/["']?(?:buy[_\s-]?back|harga[_\s-]?buy[_\s-]?back|buyBackPrice)["']?\s*[:=]\s*["']?(\d{6,8})/i, /Buy\s*back[^0-9]{0,40}Rp\.?\s?([\d.]{7,13})/i];
-  const t = teks(h);
-  for (const re of cari) { const m = re.exec(h) || re.exec(t); if (m) { const v = rupiah(m[1]); if (beli && v < beli && v > beli * 0.75) { buyback = v; break; } } }
-  if (cek) { const i = h.search(/buy[_\s-]?back/i); cup.HRTA = { judul: jdl && jdl[1], cuplikanBuyback: i >= 0 ? h.slice(Math.max(0, i - 150), i + 250) : 'kata "buyback" tidak ada di HTML (data dimuat lewat JavaScript)' }; }
-  return wajar(beli) ? { nama: 'HRTA Gold', beli, buyback, tanggal: '' } : null;
+  const j = await ambilJson('https://hrtagold.id/api/v1/brandings/price/daily', log, 'HRTA');
+  const seri = j && Array.isArray(j.data) ? (j.data.find(x => x && /^gold$/i.test(String(x.series))) || j.data[0]) : null;
+  const p = seri && Array.isArray(seri.prices) ? seri.prices.find(x => Number(x.gramasi) === 1) : null;
+  if (cek) cup.HRTA = p ? { seri: seri.series, p, updated: j.updated_date } : (j ? 'seri/gramasi 1 tidak ditemukan' : 'API tidak terbaca');
+  if (!p) return null;
+  const beli = Number(p.price), buyback = Number(p.buyback_price) || 0;
+  const tgl = String(j.updated_date || seri.created_at || '').slice(0, 10);
+  return wajar(beli) && (buyback === 0 || sah(beli, buyback)) ? { nama: 'HRTA Gold', beli, buyback, tanggal: /^\d{4}-\d{2}-\d{2}$/.test(tgl) ? tgl : '' } : null;
 }
 
 // Waris Sampoerna — halaman produk 1 gram: "Rp x" lalu "Harga Buyback Rp y"
