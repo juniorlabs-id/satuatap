@@ -1047,3 +1047,10 @@ svg[data-trk] { touch-action: pan-y; -webkit-tap-highlight-color: transparent; u
 /* Emas: perubahan harga harian */
 .emas-dlt { display: block; margin-top: 2px; line-height: 1.35; } .emas-dlt small { font-size: 11.5px; }
 .tbl.harian td small { display: block; font-size: 11px; font-weight: 700; }
+
+/* Emas › Harga: dua kolom harga sejajar (label, harga, perubahan harian), kolom kanan rata kanan */
+.row-sp.emas-px { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; align-items: start; }
+.emas-px > div { min-width: 0; } .emas-px > .r { text-align: right; }
+.emas-px > div > small.muted { display: block; line-height: 1.3; }
+.emas-px h3 { margin: 2px 0 4px; white-space: nowrap; }
+.emas-px .emas-dlt { margin-top: 0; } .emas-px .emas-dlt small { display: block; line-height: 1.35; white-space: nowrap; }
