@@ -44,10 +44,22 @@
         const i = s.indexOf(': '), lab = I18N.t(s.slice(0, i));
         if (lab != null) out = lab.trim() + ': ' + (I18N.t(s.slice(i + 2)) || s.slice(i + 2)).trim();
       }
-      if (out == null && s.length > 12) {                           // frasa panjang yang dikenal di dalam teks
-        let x = ' ' + s + ' ', ganti = false;
-        for (const f of I18N.frasa) { if (x.indexOf(f[0]) > -1) { x = x.split(f[0]).join(f[1]); ganti = true; } }
-        if (ganti) out = x.slice(1, -1);
+      if (out == null && s.length > 8 && I18N.fIdx) {               // frasa yang dikenal di dalam teks (potongan kalimat + angka/nama dinamis)
+        let x = s, ganti = false;
+        const cand = [], kata = new Set(x.toLowerCase().match(/[a-zà-ÿ]+/g) || []);
+        kata.forEach(w => { const l = I18N.fIdx[w]; if (l) for (let j = 0; j < l.length; j++) cand.push(l[j]); });
+        cand.sort((a, b) => b[0].length - a[0].length);
+        const huruf = c => !!c && /[A-Za-zÀ-ÿ0-9]/.test(c);
+        for (const f of cand) {
+          const k = f[0], v = f[1]; let dari = 0;
+          for (;;) {
+            const i = x.indexOf(k, dari); if (i < 0) break;
+            const e = i + k.length;
+            if ((i === 0 || !huruf(x[i - 1])) && (e >= x.length || !huruf(x[e]) || !huruf(k[k.length - 1]))) { x = x.slice(0, i) + v + x.slice(e); dari = i + v.length; ganti = true; }
+            else dari = i + 1;
+          }
+        }
+        if (ganti) out = x;
       }
     }
     if (I18N.cache.size > 5000) I18N.cache.clear();
@@ -78,7 +90,13 @@
     document.documentElement.lang = I18N.lang;
     if (I18N.lang !== 'en') return;
     I18N.dict = window.I18N_EN;
-    I18N.frasa = Object.keys(I18N.dict).filter(k => k.length >= 8 && / /.test(k) && !/[{]/.test(k)).sort((a, b) => b.length - a.length).slice(0, 400).map(k => [' ' + k + ' ', ' ' + I18N.dict[k] + ' ']);
+    // indeks frasa: kata pertama → [[kunci, terjemahan]]; dipakai untuk potongan kalimat yang bercampur angka/nama
+    I18N.fIdx = {};
+    Object.keys(I18N.dict).forEach(k => {
+      if (k.length < 8 || /[{]/.test(k) || !(/ /.test(k) || /[(:,…]$/.test(k))) return;
+      const w = (k.toLowerCase().match(/[a-zà-ÿ]+/) || [''])[0]; if (!w) return;
+      (I18N.fIdx[w] = I18N.fIdx[w] || []).push([k, I18N.dict[k]]);
+    });
     // tanggal, nominal & waktu relatif
     BLN_EN.forEach((b, i) => { U.BLN[i] = b; U.BLN_L[i] = BLNL_EN[i]; });
     HARI_EN.forEach((h, i) => { U.HARI[i] = h; });

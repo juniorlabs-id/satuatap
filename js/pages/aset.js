@@ -149,7 +149,7 @@
           <div class="hero-split"><div><small>Total aset</small><b>${UI.ms(nw.aset)}</b></div><div><small>Total utang</small><b>${UI.ms(nw.utang)}</b></div></div></section>
         ${UI.tiles(TILES())}
         <div class="card donut-card">${Charts.donut(parts.length ? parts : [{ v: 1, color: 'var(--outline-variant)' }], ['Aset', UI.ms(nw.aset)])}
-          <ul class="legend">${parts.map(x => `<li data-act="go" data-to="${x.to}"><i style="background:${x.color}"></i>${U.esc(x.label)}<b>${UI.ms(x.v)}</b></li>`).join('')}${nw.investasi ? '' : '<li class="muted small">Tambahkan emas, saham, reksa dana atau properti lewat ubin di atas.</li>'}</ul></div>
+          <ul class="legend">${parts.map(x => `<li data-act="go" data-to="${x.to}"><i style="background:${x.color}"></i>${U.esc(x.label)}<em class="lg-pct">${U.pct(x.v / (U.sum(parts, p => p.v) || 1), 1)}</em><b>${UI.ms(x.v)}</b></li>`).join('')}${nw.investasi ? '' : '<li class="muted small">Tambahkan emas, saham, reksa dana atau properti lewat ubin di atas.</li>'}</ul></div>
         ${nwTren(nw)}
         <div class="spacer"></div>`;
     }

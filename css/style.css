@@ -1033,3 +1033,17 @@ svg[data-trk] { touch-action: pan-y; -webkit-tap-highlight-color: transparent; u
 .chart .trk-t { fill: var(--ink); font-size: 10px; font-family: var(--font); } .chart .trk-t.b { font-weight: 700; }
 .chart .trk-hl { fill: var(--primary-c); opacity: .45; }
 .chart .trk-c { fill: var(--surface, #fff); } .donut .trk-v { fill: var(--ink); font-weight: 800; font-size: 11px; }
+
+/* Reksa Dana: baris portofolio selalu 1 baris — nama tujuan yang panjang dipotong (…), umur data tetap terlihat */
+.rd-porto .rd-sub { display: flex; align-items: center; gap: 4px; min-width: 0; white-space: nowrap; }
+.rd-porto .rd-sub .rd-tag { display: inline-flex; align-items: center; gap: 4px; min-width: 0; overflow: hidden; }
+.rd-porto .rd-sub .rd-tag .ic { flex: none; }
+.rd-porto .rd-sub .rd-tn { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.rd-porto .rd-sub .muted:first-child { overflow: hidden; text-overflow: ellipsis; }
+.rd-porto .rd-sub .rd-age { flex: none; }
+/* Aset: persentase di legenda alokasi */
+.legend .lg-pct { margin-left: auto; font-style: normal; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+.legend .lg-pct + b { margin-left: 12px; min-width: 70px; text-align: right; }
+/* Emas: perubahan harga harian */
+.emas-dlt { display: block; margin-top: 2px; line-height: 1.35; } .emas-dlt small { font-size: 11.5px; }
+.tbl.harian td small { display: block; font-size: 11px; font-weight: 700; }

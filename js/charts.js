@@ -33,6 +33,7 @@
       if (c != null) mk('circle', { class: 'trk-dot2', cx: x, cy: Y(c), r: 4 }, g);
       mk('circle', { class: 'trk-dot', cx: x, cy: Y(v), r: 4.5 }, g);
       const L = [U.tgl(T.p[i][0]), (nm[0] ? nm[0] + ' ' : '') + fv(v, T.u)];
+      if (T.dh && i > 0) { const dv = v - T.p[i - 1][1]; L.push(T.dh + ' ' + (dv === 0 ? '—' : (dv > 0 ? '▲ ' : '▼ ') + fv(Math.abs(dv), T.u))); }
       if (c != null) { L.push((nm[1] ? nm[1] + ' ' : '') + fv(c, T.u)); if (T.dl) L.push(T.dl + ' ' + (v - c < 0 ? '−' : '') + fv(Math.abs(v - c), T.u)); }
       kotak(g, T.W, x, L);
     } else if (T.k === 'b') {
@@ -84,7 +85,7 @@
     const x = i => pad.l + (i / Math.max(1, pts.length - 1)) * (W - pad.l - pad.r);
     const y = v => pad.t + (1 - (v - min) / (max - min || 1)) * (H - pad.t - pad.b);
     const path = pts.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.bal).toFixed(1)).join(' ');
-    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${U.esc(opt.aria || 'Grafik garis')}"${trkAttr({ k: 'l', W, H, pl: pad.l, pr: pad.r, pt: pad.t, pb: pad.b, min, max, p: pts.map(p => [String(p.d), Math.round(p.bal * 100) / 100]), c: opt.compare ? opt.compare.map(p => Math.round(p.bal * 100) / 100) : null, nm: opt.names || null, dl: opt.diffLabel || '', u: opt.unit || 'rp' })}>`;
+    let s = `<svg viewBox="0 0 ${W} ${H}" class="chart" role="img" aria-label="${U.esc(opt.aria || 'Grafik garis')}"${trkAttr({ k: 'l', W, H, pl: pad.l, pr: pad.r, pt: pad.t, pb: pad.b, min, max, p: pts.map(p => [String(p.d), Math.round(p.bal * 100) / 100]), c: opt.compare ? opt.compare.map(p => Math.round(p.bal * 100) / 100) : null, nm: opt.names || null, dl: opt.diffLabel || '', dh: opt.deltaLabel || '', u: opt.unit || 'rp' })}>`;
     if (min < 0) s += `<line x1="${pad.l}" x2="${W - pad.r}" y1="${y(0)}" y2="${y(0)}" class="zero"/>`;
     s += `<path d="${path} L${x(pts.length - 1)} ${H - pad.b} L${x(0)} ${H - pad.b} Z" class="area"/>`;
     if (opt.compare) s += `<path d="${opt.compare.map((p, i) => (i ? 'L' : 'M') + x(i).toFixed(1) + ' ' + y(p.bal).toFixed(1)).join(' ')}" class="line2"/>`;

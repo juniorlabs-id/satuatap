@@ -135,7 +135,7 @@
           <div class="bar"><i style="width:${(nilai ? g.nilai / nilai * 100 : 0).toFixed(1)}%;background:${col}"></i></div>
           <div class="rd-portos">${g.items.map(i => { const x = i.x, t = tujuan(x), umur = x.tglNilai ? U.diffDays(x.tglNilai, U.today()) : 999;
             return `<div class="rd-porto" data-act="rd-open" data-id="${x.id}">${g.items.length > 1 ? `<button class="rd-grip" data-act="noop" aria-label="Seret untuk mengurutkan">${I('grip-vertical')}</button>` : ''}<div class="grow"><b>${ownChip(x)}${U.esc(porto(x) || (t ? t.nama : 'Portofolio utama'))}</b>
-              <small>${t ? `<span class="rd-tag">${I('target')} ${U.esc(t.nama)}</span>` : '<span class="muted">tanpa tujuan</span>'} <span class="${umur > 30 ? 'bad' : 'muted'}">· ${umur === 0 ? 'hari ini' : umur > 900 ? 'belum diperbarui' : umur + ' hr lalu'}</span></small></div>
+              <small class="rd-sub">${t ? `<span class="rd-tag">${I('target')}<span class="rd-tn">${U.esc(t.nama)}</span></span>` : '<span class="muted">tanpa tujuan</span>'}<span class="rd-age ${umur > 30 ? 'bad' : 'muted'}">· ${umur === 0 ? 'hari ini' : umur > 900 ? 'belum diperbarui' : umur + ' hr lalu'}</span></small></div>
               ${spark(titik(x), col)}<div class="rd-porto-v"><b>${UI.ms(i.nilai)}</b><small class="${i.untung >= 0 ? 'ok' : 'bad'}">${i.untung >= 0 ? '+' : '−'}${U.pct(Math.abs(i.pct), 1)}</small></div></div>`; }).join('')}</div>
           <button class="link small" data-act="rd-add" data-app="${U.esc(g.nama)}">${I('plus')} Portofolio ${U.esc(g.nama)}</button>
         </div>`; }).join('')}</div>
